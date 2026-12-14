@@ -259,13 +259,7 @@ def totals_by_scrim(maps):
     summary="Calculate map stats and totals from an uploaded ParserTime export or match log",
 )
 def upload_map_stats(file: UploadFile):
-    """Read the uploaded stats file and send back its maps and totals.
-
-    The file can be a ParserTime export or a raw match log (Log-....txt).
-
-    Nothing is saved on the server, so the stats are only shown until the
-    page is refreshed. (FastAPI needs ": UploadFile" to know this is a file.)
-    """
+   
     # Read at most 1 byte more than the limit, so we can tell if it is too big.
     raw_bytes = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(raw_bytes) > MAX_UPLOAD_BYTES:
@@ -304,7 +298,7 @@ def upload_map_stats(file: UploadFile):
 
 
 def read_cleaned_map_log():
-    """Read the cleaned map log CSV into a pandas DataFrame (one row per event)."""
+  
     # dtype=str and keep_default_na=False keep every cell as text, so empty
     # cells stay "" instead of turning into NaN.
     events = pd.read_csv(MAP_LOG_FILE, dtype=str, keep_default_na=False)
@@ -314,7 +308,7 @@ def read_cleaned_map_log():
 
 
 def count_event_types(events):
-    """Count events by type, most common first, as a normal dictionary."""
+
     # sort=False keeps first-seen order; the stable sort keeps it for ties.
     counts = events["event_type"].value_counts(sort=False)
     counts = counts.sort_values(ascending=False, kind="stable")
