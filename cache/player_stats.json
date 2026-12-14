@@ -11,7 +11,7 @@
     }
   },
   "statistics": {
-    "total_winnings": "$426",
+    "total_winnings": "$4,260",
     "tournament_wins": 2
   },
   "team_history": [
@@ -50,6 +50,16 @@
       "title": "Overwatch Collegiate Championship 2024",
       "placement": "8th Place",
       "date": "2026-05-01"
+    },
+    {
+      "title": "Converse Most Improved 2025",
+      "placement": "1st",
+      "date": "2026-05-10"
+    },
+    {
+      "title": "Peachbelt MVP",
+      "placement": "1st",
+      "date": "2026-11-04"
     }
   ],
   "tournament_results": [
