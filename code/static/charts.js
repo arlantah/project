@@ -27,8 +27,8 @@ function renderCharts(maps) {
   }
 }
 
-// One bar per map, grouped by scrim. Every bar shares one scale, and the
-// map(s) with the highest value are highlighted in gold.
+// One bar per map, grouped by scrim. Every bar in the chart shares one
+// scale, and the best map in each scrim is highlighted in gold.
 function renderBarChart(container, maps, metric) {
   if (!maps.length) {
     const empty = document.createElement("p");
@@ -38,7 +38,7 @@ function renderBarChart(container, maps, metric) {
     return;
   }
 
-  // Find the highest value; it sets the bar scale and gets the gold color.
+  // Find the highest value of all maps; it sets the bar scale.
   let maxValue = 0;
   for (const map of maps) {
     if (map.metrics[metric] > maxValue) maxValue = map.metrics[metric];
@@ -58,9 +58,15 @@ function renderBarChart(container, maps, metric) {
     heading.textContent = `Scrim ${scrimId}`;
     group.append(heading);
 
+    // Find the highest value in this scrim; that map gets the gold color.
+    let scrimBest = 0;
+    for (const map of scrimMaps) {
+      if (map.metrics[metric] > scrimBest) scrimBest = map.metrics[metric];
+    }
+
     for (const map of scrimMaps) {
       const value = map.metrics[metric];
-      const isBest = value > 0 && value === maxValue;
+      const isBest = value > 0 && value === scrimBest;
 
       const row = document.createElement("div");
       row.className = isBest ? "chart-row best" : "chart-row";
@@ -77,7 +83,7 @@ function renderBarChart(container, maps, metric) {
       const result = document.createElement("span");
       result.className = "chart-value";
       result.textContent = formatStatValue(value);
-      if (isBest) result.title = "Highest of all maps";
+      if (isBest) result.title = `Highest in scrim ${scrimId}`;
       row.append(label, track, result);
       group.append(row);
     }
