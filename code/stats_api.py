@@ -5,10 +5,10 @@ Run it from the terminal, then open http://127.0.0.1:8000/
     uvicorn stats_api:app --app-dir code --reload
 """
 
-import csv
 import json
 from pathlib import Path
 
+import pandas as pd
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -131,51 +131,53 @@ def format_duration(total_seconds):
     return f"{minutes}m {seconds}s"
 
 
-def add_up(maps, metric):
-    """Add one stat (like "deaths") across all maps."""
-    values = []
+def maps_to_table(maps):
+    """Put the maps in a pandas DataFrame: one row per map, one column per stat.
+
+    A "seconds" column holds each map's time played in seconds.
+    """
+    rows = []
     for map_stat in maps:
-        values.append(map_stat["metrics"][metric])
-    return sum(values)
+        row = {
+            "scrim_id": map_stat["scrim_id"],
+            "map_id": map_stat["map_id"],
+            "seconds": parse_duration(map_stat["time_played"]),
+        }
+        row.update(map_stat["metrics"])  # add every stat as its own column
+        rows.append(row)
+    return pd.DataFrame(rows)
 
 
-def average_nonzero_percentage(maps, metric):
+def add_up(table, metric):
+    """Add one stat (like "deaths") across all maps."""
+    # .item() turns the pandas number into a normal Python number for JSON.
+    return table[metric].sum().item()
+
+
+def average_nonzero_percentage(table, metric):
     """Average a percentage stat, skipping maps where it is 0 (N/A).
 
     Returns None if every map is 0.
     """
-    values = []
-    for map_stat in maps:
-        value = parse_percentage(map_stat["metrics"][metric])
-        if value != 0:
-            values.append(value)
-
+    values = table[metric].apply(parse_percentage)  # "16.7%" -> 16.7
+    values = values[values != 0]
     if len(values) == 0:
         return None
-    return round(sum(values) / len(values), 1)
+    return round(values.mean().item(), 1)
 
 
-def per_ten_minutes(maps, metric):
+def per_ten_minutes(table, metric):
     """Combined value of a stat for every 10 minutes played.
 
     Maps where the stat is 0 (N/A) are skipped, along with their time played.
     Returns None if every map is 0.
     """
-    values = []
-    seconds_played = []
-    for map_stat in maps:
-        value = map_stat["metrics"][metric]
-        if value == 0:
-            continue
-        seconds = parse_duration(map_stat["time_played"])
-        if seconds == 0:
-            raise ValueError(f"Cannot calculate {metric} for a map with zero time played.")
-        values.append(value)
-        seconds_played.append(seconds)
-
-    if len(values) == 0:
+    played = table[table[metric] != 0]
+    if len(played) == 0:
         return None
-    return round(sum(values) * 600 / sum(seconds_played), 2)
+    if (played["seconds"] == 0).any():
+        raise ValueError(f"Cannot calculate {metric} for a map with zero time played.")
+    return round(add_up(played, metric) * 600 / add_up(played, "seconds"), 2)
 
 
 def divide_or_none(top, bottom):
@@ -187,42 +189,69 @@ def divide_or_none(top, bottom):
 
 def calculate_totals(maps):
     """Combine every map's stats into one set of totals."""
-    total_seconds = 0
-    for map_stat in maps:
-        total_seconds = total_seconds + parse_duration(map_stat["time_played"])
+    table = maps_to_table(maps)
 
-    final_blows = add_up(maps, "final_blows")
-    assists = add_up(maps, "assists")
-    deaths = add_up(maps, "deaths")
-    damage_dealt = round(add_up(maps, "damage_dealt"), 2)
-    healing_received = round(add_up(maps, "healing_received"), 2)
+    final_blows = add_up(table, "final_blows")
+    assists = add_up(table, "assists")
+    deaths = add_up(table, "deaths")
+    damage_dealt = round(add_up(table, "damage_dealt"), 2)
+    healing_received = round(add_up(table, "healing_received"), 2)
 
     return {
-        "maps_played": len(maps),
-        "total_time_played": format_duration(total_seconds),
+        "maps_played": len(table),
+        "total_time_played": format_duration(add_up(table, "seconds")),
         "per_10_minutes": {
-            "eliminations": per_ten_minutes(maps, "eliminations"),
-            "assists": per_ten_minutes(maps, "assists"),
-            "deaths": per_ten_minutes(maps, "deaths"),
-            "damage_dealt": per_ten_minutes(maps, "damage_dealt"),
-            "healing_dealt": per_ten_minutes(maps, "healing_dealt"),
+            "eliminations": per_ten_minutes(table, "eliminations"),
+            "assists": per_ten_minutes(table, "assists"),
+            "deaths": per_ten_minutes(table, "deaths"),
+            "damage_dealt": per_ten_minutes(table, "damage_dealt"),
+            "healing_dealt": per_ten_minutes(table, "healing_dealt"),
         },
-        "eliminations": add_up(maps, "eliminations"),
+        "eliminations": add_up(table, "eliminations"),
         "final_blows": final_blows,
         "assists": assists,
         "deaths": deaths,
         "kd": divide_or_none(final_blows, deaths),
         "ka_d": divide_or_none(final_blows + assists, deaths),
-        "first_death_pct_avg": average_nonzero_percentage(maps, "first_death_pct"),
-        "team_first_death_pct_avg": average_nonzero_percentage(maps, "team_first_death_pct"),
+        "first_death_pct_avg": average_nonzero_percentage(table, "first_death_pct"),
+        "team_first_death_pct_avg": average_nonzero_percentage(table, "team_first_death_pct"),
         "damage_dealt": damage_dealt,
-        "damage_received": round(add_up(maps, "damage_received"), 2),
+        "damage_received": round(add_up(table, "damage_received"), 2),
         "healing_received": healing_received,
-        "healing_dealt": round(add_up(maps, "healing_dealt"), 2),
+        "healing_dealt": round(add_up(table, "healing_dealt"), 2),
         "dd_hr": divide_or_none(damage_dealt, healing_received),
-        "ults_charged": add_up(maps, "ults_charged"),
-        "ults_used": add_up(maps, "ults_used"),
+        "ults_charged": add_up(table, "ults_charged"),
+        "ults_used": add_up(table, "ults_used"),
     }
+
+
+def totals_by_scrim(maps):
+    """Group the maps by scrim and add up the main stats for each scrim."""
+    table = maps_to_table(maps)
+
+    # One row per scrim. sort=False keeps the scrims in upload order.
+    grouped = table.groupby("scrim_id", sort=False).agg(
+        maps=("map_id", "count"),
+        seconds=("seconds", "sum"),
+        eliminations=("eliminations", "sum"),
+        deaths=("deaths", "sum"),
+        damage_dealt=("damage_dealt", "sum"),
+        healing_dealt=("healing_dealt", "sum"),
+    )
+    grouped = grouped.reset_index()  # make scrim_id a normal column again
+
+    scrims = []
+    for row in grouped.to_dict("records"):
+        scrims.append({
+            "scrim": row["scrim_id"],
+            "maps": row["maps"],
+            "time_played": format_duration(row["seconds"]),
+            "eliminations": row["eliminations"],
+            "deaths": row["deaths"],
+            "damage_dealt": round(row["damage_dealt"], 2),
+            "healing_dealt": round(row["healing_dealt"], 2),
+        })
+    return scrims
 
 
 @app.post(
@@ -257,10 +286,16 @@ def upload_map_stats(file: UploadFile):
         else:
             stats = parse_map_stats_text(text)
         totals = calculate_totals(stats["maps"])
+        scrim_totals = totals_by_scrim(stats["maps"])
     except ValueError as error:
         raise HTTPException(status_code=400, detail=f"Could not read {file_name}: {error}")
 
-    return {"player": stats["player"], "maps": stats["maps"], "totals": totals}
+    return {
+        "player": stats["player"],
+        "maps": stats["maps"],
+        "totals": totals,
+        "scrim_totals": scrim_totals,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -269,63 +304,44 @@ def upload_map_stats(file: UploadFile):
 
 
 def read_cleaned_map_log():
-    """Read the cleaned map log CSV into a list of dictionaries (one per event)."""
-    rows = []
-    with open(MAP_LOG_FILE, newline="", encoding="utf-8") as source:
-        reader = csv.DictReader(source)
-        if reader.fieldnames != CLEANED_COLUMNS:
-            raise ValueError(f"Unexpected columns in {MAP_LOG_FILE.name}.")
-        for row in reader:
-            rows.append(row)
-    return rows
+    """Read the cleaned map log CSV into a pandas DataFrame (one row per event)."""
+    # dtype=str and keep_default_na=False keep every cell as text, so empty
+    # cells stay "" instead of turning into NaN.
+    events = pd.read_csv(MAP_LOG_FILE, dtype=str, keep_default_na=False)
+    if list(events.columns) != CLEANED_COLUMNS:
+        raise ValueError(f"Unexpected columns in {MAP_LOG_FILE.name}.")
+    return events
 
 
-def get_count(pair):
-    """Used for sorting: pair is (event_type, count), and we sort by count."""
-    return pair[1]
+def count_event_types(events):
+    """Count events by type, most common first, as a normal dictionary."""
+    # sort=False keeps first-seen order; the stable sort keeps it for ties.
+    counts = events["event_type"].value_counts(sort=False)
+    counts = counts.sort_values(ascending=False, kind="stable")
 
-
-def count_event_types(rows, player=None):
-    """Count events by type, most common first. Pass a player to count only theirs."""
-    counts = {}
-    for row in rows:
-        if player is not None and row["player"] != player:
-            continue
-        event_type = row["event_type"]
-        if event_type in counts:
-            counts[event_type] = counts[event_type] + 1
-        else:
-            counts[event_type] = 1
-
-    # Sort from most to least common. Ties keep the order they were first seen.
-    sorted_pairs = sorted(counts.items(), key=get_count, reverse=True)
-    sorted_counts = {}
-    for event_type, count in sorted_pairs:
-        sorted_counts[event_type] = count
-    return sorted_counts
+    result = {}
+    for event_type, count in counts.items():
+        result[event_type] = int(count)
+    return result
 
 
 @app.get("/api/map-log", summary="Get cleaned map-log summary")
 def get_map_log_summary():
     try:
-        rows = read_cleaned_map_log()
+        events = read_cleaned_map_log()
 
         # The match_start event lists the map name and game mode.
-        match_start = None
-        for row in rows:
-            if row["event_type"] == "match_start":
-                match_start = row
-                break
-        if match_start is None:
+        match_starts = events[events["event_type"] == "match_start"]
+        if len(match_starts) == 0:
             raise ValueError("No match_start event found.")
 
-        match_fields = json.loads(match_start["fields_json"])
+        match_fields = json.loads(match_starts.iloc[0]["fields_json"])
         if len(match_fields) < 2:
             raise ValueError("The match_start event is missing map metadata.")
 
-        event_counts = count_event_types(rows)
-        arlanta_event_counts = count_event_types(rows, player="Arlanta")
-    except (OSError, csv.Error, ValueError) as error:
+        event_counts = count_event_types(events)
+        arlanta_event_counts = count_event_types(events[events["player"] == "Arlanta"])
+    except (OSError, ValueError) as error:  # pandas read errors are ValueErrors
         raise HTTPException(
             status_code=503,
             detail=f"Could not load valid cleaned map log from {MAP_LOG_FILE.name}: {error}",
@@ -335,7 +351,7 @@ def get_map_log_summary():
         "source_filename": MAP_LOG_SOURCE_FILENAME,
         "map_name": match_fields[0],
         "game_mode": match_fields[1],
-        "total_events": len(rows),
+        "total_events": len(events),
         "event_counts": event_counts,
         "arlanta_events": sum(arlanta_event_counts.values()),
         "arlanta_event_counts": arlanta_event_counts,

@@ -45,3 +45,23 @@ def test_clean_map_log_rejects_incomplete_coordinate_tuple(tmp_path):
 
     with pytest.raises(ValueError, match="Incomplete coordinate tuple"):
         clean_map_log(source, output)
+
+
+def test_clean_map_log_output_loads_with_pandas(tmp_path):
+    import pandas as pd
+
+    source = tmp_path / "raw.txt"
+    output = tmp_path / "cleaned.csv"
+    source.write_text(
+        "[00:00:00] ,match_start,0,Busan,Control,Team 1,Team 2\n"
+        "\n"
+        "[00:00:02] ,ultimate_charged,2,Team 1,Arlanta,Kiriko,1\n",
+        encoding="utf-8",
+    )
+
+    count = clean_map_log(source, output)
+    events = pd.read_csv(output, dtype=str, keep_default_na=False)
+
+    assert count == 2  # the blank line is skipped
+    assert list(events["event_type"]) == ["match_start", "ultimate_charged"]
+    assert list(events["player"]) == ["", "Arlanta"]

@@ -4,8 +4,12 @@ Each line of the raw log is one event, for example:
 
     [00:01:53] ,damage,15.17,Team 1,Arlanta,Kiriko,Team 2,GodBaby,D.Va,...,(-343.54, 13.04, 165.11)
 
-This program turns every event into a row with the same eight columns, so the
-data is easy to load later (for example with pandas or csv.DictReader).
+This program turns every event into a row with the same eight columns, puts
+the rows in a pandas DataFrame, and saves it as a CSV file.
+
+The raw log is read with csv.reader, not pd.read_csv, because every event type
+has a different number of fields and each (x, y, z) position is split across
+three fields. pd.read_csv needs every line to have the same columns.
 
 Run it from the terminal:
 
@@ -17,6 +21,8 @@ import csv
 import json
 import sys
 from pathlib import Path
+
+import pandas as pd
 
 # The columns of the cleaned CSV, in order.
 CLEANED_COLUMNS = [
@@ -240,14 +246,14 @@ def clean_map_log(input_path, output_path):
                 continue
             cleaned_rows.append(clean_row(row, line_number))
 
-    # Make sure the output folder exists, then write the CSV.
-    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-    with open(output_path, "w", newline="", encoding="utf-8") as output:
-        writer = csv.DictWriter(output, fieldnames=CLEANED_COLUMNS)
-        writer.writeheader()
-        writer.writerows(cleaned_rows)
+    # Put the cleaned rows in a DataFrame (one row per event).
+    events = pd.DataFrame(cleaned_rows, columns=CLEANED_COLUMNS)
 
-    return len(cleaned_rows)
+    # Make sure the output folder exists, then save the DataFrame as a CSV.
+    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+    events.to_csv(output_path, index=False, encoding="utf-8")
+
+    return len(events)
 
 
 if __name__ == "__main__":

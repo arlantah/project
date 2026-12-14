@@ -131,6 +131,27 @@ def test_uploaded_map_stats_return_map_metrics():
     }
 
 
+def test_upload_groups_totals_by_scrim():
+    response = upload_sample_export()
+
+    scrims = response.json()["scrim_totals"]
+    assert [scrim["scrim"] for scrim in scrims] == ["4866", "4864", "4842"]
+    assert scrims[0] == {
+        "scrim": "4866",
+        "maps": 4,
+        "time_played": "56m 9s",
+        "eliminations": 83,
+        "deaths": 29,
+        "damage_dealt": 30564.47,
+        "healing_dealt": 42285.92,
+    }
+    # Every map is counted once across the scrims.
+    total_maps = 0
+    for scrim in scrims:
+        total_maps = total_maps + scrim["maps"]
+    assert total_maps == response.json()["totals"]["maps_played"]
+
+
 def test_stats_api_reports_missing_local_data(tmp_path, monkeypatch):
     monkeypatch.setattr(stats_api, "STATS_FILE", tmp_path / "missing.json")
 
@@ -224,3 +245,14 @@ def test_upload_accepts_a_match_log():
     assert data["totals"]["maps_played"] == 1
     assert data["totals"]["total_time_played"] == "3m 24s"
     assert data["totals"]["eliminations"] == 8
+    assert data["scrim_totals"] == [
+        {
+            "scrim": "2026-09-10 20:05",
+            "maps": 1,
+            "time_played": "3m 24s",
+            "eliminations": 8,
+            "deaths": data["totals"]["deaths"],
+            "damage_dealt": data["totals"]["damage_dealt"],
+            "healing_dealt": 2837.79,
+        }
+    ]

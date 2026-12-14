@@ -198,6 +198,11 @@
         <div id="per-10-minutes" class="metric-grid"></div>
       </section>
       <section>
+        <h2>Totals by scrim</h2>
+        <p class="section-note">Maps grouped by scrim (pandas groupby) with each scrim's stats added up.</p>
+        <div id="scrim-totals" class="table-wrap"></div>
+      </section>
+      <section>
         <h2>Per-map details</h2>
         <div id="map-stats-list"></div>
       </section>
@@ -305,7 +310,7 @@
       }
     }
 
-    function renderTable(container, rows) {
+    function renderTable(container, rows, formatCell = displayValue) {
       if (!rows.length) {
         const empty = document.createElement("p");
         empty.className = "empty";
@@ -328,7 +333,7 @@
         const line = body.insertRow();
         for (const column of columns) {
           const cell = line.insertCell();
-          cell.textContent = displayValue(row[column]);
+          cell.textContent = formatCell(row[column]);
         }
       }
       container.append(table);
@@ -567,11 +572,11 @@
 
     function showMapStats(data) {
       const status = document.querySelector("#map-stats-status");
-      const containers = ["#map-totals", "#per-10-minutes", "#map-stats-list"]
+      const containers = ["#map-totals", "#per-10-minutes", "#scrim-totals", "#map-stats-list"]
         .map((selector) => document.querySelector(selector));
       for (const container of containers) container.replaceChildren();
 
-      const [totals, perTen, list] = containers;
+      const [totals, perTen, scrims, list] = containers;
       const results = document.querySelector("#map-stats-results");
       if (!data || !data.maps.length) {
         results.hidden = true;
@@ -585,6 +590,8 @@
       status.hidden = true;
       renderMapTotals(totals, data.totals);
       renderPerTenMinutes(perTen, data.totals.per_10_minutes);
+      const shownScrims = data.scrim_totals.filter((scrim) => !HIDDEN_SCRIMS.includes(scrim.scrim));
+      renderTable(scrims, shownScrims, (value) => formatStatValue(value));
       renderMapStats(list, data.maps);
       renderCharts(data.maps);
     }

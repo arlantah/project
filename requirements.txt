@@ -5,3 +5,4 @@ pytest
 fastapi
 uvicorn
 python-multipart
+pandas
