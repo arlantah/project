@@ -205,3 +205,22 @@ def test_upload_rejects_oversized_file():
     )
 
     assert response.status_code == 413
+
+
+SAMPLE_MATCH_LOG = Path(__file__).parent / "fixtures" / "match_log_sample.txt"
+
+
+def test_upload_accepts_a_match_log():
+    response = client.post(
+        "/api/map-stats/upload",
+        files={"file": ("Log-2026-09-10-20-05-16.txt", SAMPLE_MATCH_LOG.read_bytes(), "text/plain")},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["maps"]) == 1
+    assert data["maps"][0]["title"] == "Busan · Control · 2026-09-10 20:05"
+    assert data["maps"][0]["metrics"]["healing_dealt"] == 2837.79
+    assert data["totals"]["maps_played"] == 1
+    assert data["totals"]["total_time_played"] == "3m 24s"
+    assert data["totals"]["eliminations"] == 8

@@ -170,9 +170,9 @@
     <div id="map-stats-panel" hidden>
       <section>
         <h2>Stats file</h2>
-        <p class="section-note">Upload a ParserTime per-map stats export (.txt). The stats are shown only until you refresh or leave the page; nothing is saved.</p>
+        <p class="section-note">Upload a ParserTime per-map stats export or a match log (Log-….txt). The stats are shown only until you refresh or leave the page; nothing is saved.</p>
         <form id="stats-upload-form" class="upload-form" autocomplete="off">
-          <input id="stats-file" name="file" type="file" accept=".txt,text/plain" required aria-label="ParserTime stats file">
+          <input id="stats-file" name="file" type="file" accept=".txt,text/plain" required aria-label="Stats file (ParserTime export or match log)">
           <button id="stats-upload-button" class="upload-button" type="submit">Upload stats</button>
         </form>
         <p id="stats-upload-status" class="upload-status" role="status" hidden></p>
@@ -194,7 +194,7 @@
         <div id="map-stats-list"></div>
       </section>
       </div>
-      <p class="attribution">Map data entered from user-provided ParserTime records.</p>
+      <p class="attribution">Map data from user-provided ParserTime records and match logs.</p>
     </div>
     <div id="charts-panel" hidden>
       <p class="section-note">Each chart is grouped by scrim and its bars share one scale. The best map in each scrim is in gold; zero values are shown as N/A.</p>
@@ -426,7 +426,8 @@
         card.className = "map-card";
 
         const heading = document.createElement("h2");
-        heading.textContent = `Scrim ${map.scrim_id} · Map ${map.map_id}`;
+        // Match logs send a ready-made title; ParserTime maps use their scrim and map numbers.
+        heading.textContent = map.title || `Scrim ${map.scrim_id} · Map ${map.map_id}`;
         card.append(heading);
 
         const summary = document.createElement("p");
@@ -448,12 +449,15 @@
         }
         card.append(metrics);
 
-        const source = document.createElement("a");
-        source.className = "map-link";
-        source.href = map.source_url;
-        source.textContent = "Open ParserTime record";
-        source.rel = "noreferrer";
-        card.append(source);
+        // Only ParserTime maps have a record to link to.
+        if (map.source_url) {
+          const source = document.createElement("a");
+          source.className = "map-link";
+          source.href = map.source_url;
+          source.textContent = "Open ParserTime record";
+          source.rel = "noreferrer";
+          card.append(source);
+        }
         container.append(card);
       }
     }
@@ -564,7 +568,7 @@
       if (!data || !data.maps.length) {
         results.hidden = true;
         status.className = "empty";
-        status.textContent = "No stats file uploaded yet. Upload a ParserTime export above to see totals and per-map details.";
+        status.textContent = "No stats file uploaded yet. Upload a ParserTime export or match log above to see totals and per-map details.";
         status.hidden = false;
         renderCharts([]);
         return;

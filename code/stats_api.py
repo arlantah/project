@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from clean_map_log import CLEANED_COLUMNS
 from parse_map_stats import is_digits, parse_map_stats_text
+from parse_match_log import looks_like_match_log, parse_match_log_text
 
 # Where the files are.
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,8 +26,8 @@ MAP_LOG_SOURCE_FILENAME = "Log-2026-09-10-20-05-16.txt"
 STATIC_DIR = CODE_DIR / "static"
 DASHBOARD_FILE = CODE_DIR / "templates" / "stats.html"
 
-# The largest stats file someone can upload (1 MB).
-MAX_UPLOAD_BYTES = 1_000_000
+# The largest stats file someone can upload (10 MB; match logs can be big).
+MAX_UPLOAD_BYTES = 10_000_000
 
 # The sections that player_stats.json must have.
 REQUIRED_STATS_KEYS = [
@@ -226,10 +227,12 @@ def calculate_totals(maps):
 
 @app.post(
     "/api/map-stats/upload",
-    summary="Calculate map stats and totals from an uploaded ParserTime export",
+    summary="Calculate map stats and totals from an uploaded ParserTime export or match log",
 )
 def upload_map_stats(file: UploadFile):
     """Read the uploaded stats file and send back its maps and totals.
+
+    The file can be a ParserTime export or a raw match log (Log-....txt).
 
     Nothing is saved on the server, so the stats are only shown until the
     page is refreshed. (FastAPI needs ": UploadFile" to know this is a file.)
@@ -237,7 +240,7 @@ def upload_map_stats(file: UploadFile):
     # Read at most 1 byte more than the limit, so we can tell if it is too big.
     raw_bytes = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(raw_bytes) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="The stats file must be 1 MB or smaller.")
+        raise HTTPException(status_code=413, detail="The stats file must be 10 MB or smaller.")
 
     try:
         text = raw_bytes.decode("utf-8-sig")  # utf-8-sig also handles files saved by Notepad
@@ -249,7 +252,10 @@ def upload_map_stats(file: UploadFile):
         file_name = "the file"
 
     try:
-        stats = parse_map_stats_text(text)
+        if looks_like_match_log(text):
+            stats = parse_match_log_text(text, file_name=file.filename)
+        else:
+            stats = parse_map_stats_text(text)
         totals = calculate_totals(stats["maps"])
     except ValueError as error:
         raise HTTPException(status_code=400, detail=f"Could not read {file_name}: {error}")

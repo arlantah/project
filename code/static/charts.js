@@ -55,7 +55,8 @@ function renderBarChart(container, maps, metric) {
     const group = document.createElement("div");
     group.className = "chart-scrim";
     const heading = document.createElement("h3");
-    heading.textContent = `Scrim ${scrimId}`;
+    // ParserTime scrims are numbers; match logs are grouped by the date they were played.
+    heading.textContent = /^\d+$/.test(scrimId) ? `Scrim ${scrimId}` : scrimId;
     group.append(heading);
 
     // Find the highest value in this scrim; that map gets the gold color.
