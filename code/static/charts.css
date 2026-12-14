@@ -1,0 +1,19 @@
+/* Styles for every chart on the dashboard. */
+
+/* Bar charts: one row per map, grouped by scrim */
+.chart-scrim { margin-top: 24px; }
+.chart-scrim h3 { margin: 0 0 12px; font-size: 1rem; }
+.chart-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) 100px; align-items: center; gap: 12px; margin: 10px 0; }
+.chart-map-label { color: #aeb5c8; font-size: .88rem; }
+.chart-track { height: 18px; overflow: hidden; background: #2b3347; border-radius: 999px; }
+.chart-bar { height: 100%; background: #49c9bf; border-radius: inherit; }
+.chart-value { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* The highest map in a chart is shown in gold */
+.chart-row.best .chart-bar { background: #f5c542; }
+.chart-row.best .chart-map-label,
+.chart-row.best .chart-value { color: #f5c542; font-weight: 650; }
+
+@media (max-width: 520px) {
+  .chart-row { grid-template-columns: 68px minmax(0, 1fr) 78px; gap: 8px; }
+}

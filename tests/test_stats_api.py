@@ -44,11 +44,27 @@ def test_stats_dashboard_is_served():
     assert 'data-panel="charts-panel"' in response.text
     assert 'data-panel="data-cleaning-panel"' not in response.text
     assert 'id="healing-chart"' in response.text
+    assert 'id="eliminations-chart"' in response.text
+    assert 'id="damage-chart"' in response.text
+    assert 'src="/static/charts.js"' in response.text
+    assert 'href="/static/charts.css"' in response.text
+    assert "function renderBarChart" not in response.text
     assert 'id="stats-upload-form"' in response.text
     assert 'id="map-log-event-chart"' not in response.text
     assert 'fetch("/api/map-log")' not in response.text
     assert 'id="tournament-results"' in response.text
     assert "/api/stats" in response.text
+
+
+def test_chart_files_are_served():
+    script = client.get("/static/charts.js")
+    assert script.status_code == 200
+    assert "function renderCharts" in script.text
+    assert 'HIDDEN_SCRIMS = ["4864"]' in script.text
+
+    styles = client.get("/static/charts.css")
+    assert styles.status_code == 200
+    assert ".chart-row.best" in styles.text
 
 
 def test_tournament_results_are_in_api():
