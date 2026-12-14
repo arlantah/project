@@ -8,7 +8,10 @@
     :root {
       color-scheme: dark;
       font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-      background: #10131d;
+      min-height: 100%;
+      background-color: #0a0f2c;
+      /* Orange at the top fading to dark blue */
+      background-image: linear-gradient(180deg, #f76900 0px, #a8401f 220px, #2a1c48 520px, #0d1a4a 800px, #0a0f2c 100%);
       color: #eef0f7;
       font-synthesis: none;
     }
@@ -20,7 +23,7 @@
     h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); }
     h2 { margin: 0 0 16px; font-size: 1.15rem; }
     .subtitle, .attribution { color: #aeb5c8; }
-    .subtitle { margin: 8px 0 28px; }
+    .subtitle { margin: 8px 0 28px; color: #ffffff; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
     .team-list { list-style: none; margin: 0; padding: 0; }
     .team-list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #2b3347; }
@@ -35,8 +38,8 @@
     .card, section { background: #191e2b; border: 1px solid #2b3347; border-radius: 12px; }
     .card { min-height: 92px; padding: 16px; }
     .tabs { display: flex; gap: 8px; margin: 28px 0 16px; border-bottom: 1px solid #2b3347; }
-    .tab-button { padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #aeb5c8; font: inherit; cursor: pointer; }
-    .tab-button[aria-selected="true"] { border-bottom-color: #a8c7ff; color: #eef0f7; }
+    .tab-button { padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: rgba(255, 255, 255, .8); font: inherit; cursor: pointer; }
+    .tab-button[aria-selected="true"] { border-bottom-color: #ffffff; color: #ffffff; font-weight: 650; }
     .map-card { margin-top: 16px; padding: 20px; background: #191e2b; border: 1px solid #2b3347; border-radius: 12px; }
     .map-card h2 { margin-bottom: 8px; }
     .map-summary { margin: 0 0 16px; color: #aeb5c8; }
