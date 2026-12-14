@@ -61,21 +61,19 @@ def test_tournament_results_are_in_api():
     assert results[6]["placement"] == "1st"
 
 
-SAMPLE_EXPORT = "tests/fixtures/map_stats_sample.txt"
+SAMPLE_EXPORT = Path(__file__).parent / "fixtures" / "map_stats_sample.txt"
 
 
-def test_map_stats_api_is_empty_until_a_file_is_uploaded(tmp_path, monkeypatch):
-    monkeypatch.setattr(stats_api, "MAP_STATS_FILE", tmp_path / "map_stats.txt")
+def upload_sample_export():
+    with open(SAMPLE_EXPORT, "rb") as export:
+        return client.post(
+            "/api/map-stats/upload",
+            files={"file": ("OW Arlanta Stats.txt", export.read(), "text/plain")},
+        )
 
-    response = client.get("/api/map-stats")
 
-    assert response.status_code == 200
-    assert response.json() == {"player": "Arlanta", "maps": [], "totals": None}
-
-
-def test_map_stats_api_returns_map_metrics(monkeypatch):
-    monkeypatch.setattr(stats_api, "MAP_STATS_FILE", Path(SAMPLE_EXPORT))
-    response = client.get("/api/map-stats")
+def test_uploaded_map_stats_return_map_metrics():
+    response = upload_sample_export()
 
     assert response.status_code == 200
     assert response.json()["player"] == "Arlanta"
@@ -162,40 +160,19 @@ def test_cleaned_map_log_download_returns_csv(tmp_path, monkeypatch):
     assert response.headers["content-disposition"].endswith('filename="cleaned_map_log.csv"')
 
 
-def test_map_stats_api_reports_unreadable_source(tmp_path, monkeypatch):
-    source = tmp_path / "map_stats.txt"
-    source.write_text("not a stats export\n", encoding="utf-8")
-    monkeypatch.setattr(stats_api, "MAP_STATS_FILE", source)
+def test_uploaded_stats_are_not_kept_between_page_loads():
+    cache_dir = stats_api.ROOT / "cache"
+    before = {path.name: path.stat().st_mtime_ns for path in cache_dir.iterdir()}
 
-    response = client.get("/api/map-stats")
+    assert upload_sample_export().status_code == 200
 
-    assert response.status_code == 503
-    assert "Line 1" in response.json()["detail"]
-
-
-def test_upload_replaces_map_stats_source(tmp_path, monkeypatch):
-    source = tmp_path / "map_stats.txt"
-    source.write_text("old contents\n", encoding="utf-8")
-    monkeypatch.setattr(stats_api, "MAP_STATS_FILE", source)
-    with open(SAMPLE_EXPORT, "rb") as export:
-        upload = export.read()
-
-    response = client.post(
-        "/api/map-stats/upload",
-        files={"file": ("OW Arlanta Stats.txt", upload, "text/plain")},
-    )
-
-    assert response.status_code == 200
-    assert response.json()["totals"]["maps_played"] == 16
-    assert source.read_bytes() == upload
-    assert client.get("/api/map-stats").json()["totals"]["final_blows"] == 80
+    # The upload wrote nothing, and no endpoint serves previously uploaded stats.
+    after = {path.name: path.stat().st_mtime_ns for path in cache_dir.iterdir()}
+    assert after == before
+    assert client.get("/api/map-stats").status_code in (404, 405)
 
 
-def test_upload_rejects_unreadable_file_and_keeps_current_source(tmp_path, monkeypatch):
-    source = tmp_path / "map_stats.txt"
-    source.write_text("current contents\n", encoding="utf-8")
-    monkeypatch.setattr(stats_api, "MAP_STATS_FILE", source)
-
+def test_upload_rejects_unreadable_file():
     response = client.post(
         "/api/map-stats/upload",
         files={"file": ("notes.txt", b"Scrim 1 \xc2\xb7 Map 2\nSupport \xc2\xb7 Team 1 \xc2\xb7 1m 0s\nWins\n3\n", "text/plain")},
@@ -203,18 +180,12 @@ def test_upload_rejects_unreadable_file_and_keeps_current_source(tmp_path, monke
 
     assert response.status_code == 400
     assert "Line 3: unknown stat label 'Wins'" in response.json()["detail"]
-    assert source.read_text(encoding="utf-8") == "current contents\n"
 
 
-def test_upload_rejects_oversized_file(tmp_path, monkeypatch):
-    source = tmp_path / "map_stats.txt"
-    source.write_text("current contents\n", encoding="utf-8")
-    monkeypatch.setattr(stats_api, "MAP_STATS_FILE", source)
-
+def test_upload_rejects_oversized_file():
     response = client.post(
         "/api/map-stats/upload",
         files={"file": ("big.txt", b"x" * (stats_api.MAX_UPLOAD_BYTES + 1), "text/plain")},
     )
 
     assert response.status_code == 413
-    assert source.read_text(encoding="utf-8") == "current contents\n"

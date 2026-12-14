@@ -13,14 +13,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, HttpUrl, ValidationError
 
 from clean_map_log import CLEANED_COLUMNS
-from parse_map_stats import DEFAULT_PLAYER, parse_map_stats_text
+from parse_map_stats import parse_map_stats_text
 
 StatValue: TypeAlias = str | int | float | None
 StatRow: TypeAlias = dict[str, StatValue]
 
 ROOT = Path(__file__).resolve().parent.parent
 STATS_FILE = ROOT / "cache" / "player_stats.json"
-MAP_STATS_FILE = ROOT / "cache" / "map_stats.txt"
 MAP_LOG_FILE = ROOT / "cache" / "cleaned_map_log.csv"
 MAP_LOG_SOURCE_FILENAME = "Log-2026-09-10-20-05-16.txt"
 CODE_DIR = Path(__file__).resolve().parent
@@ -122,7 +121,7 @@ class MapTotals(BaseModel):
 class MapStatsResponse(BaseModel):
     player: str
     maps: list[MapStat]
-    totals: MapTotals | None
+    totals: MapTotals
 
 
 class MapLogSummary(BaseModel):
@@ -271,30 +270,14 @@ def build_map_stats_response(text: str) -> MapStatsResponse:
     )
 
 
-@app.get(
-    "/api/map-stats",
-    response_model=MapStatsResponse,
-    summary="Get player stats by map and totals",
-)
-def get_map_stats() -> MapStatsResponse:
-    if not MAP_STATS_FILE.exists():
-        # Nothing uploaded yet: an empty result, not an error.
-        return MapStatsResponse(player=DEFAULT_PLAYER, maps=[], totals=None)
-    try:
-        return build_map_stats_response(MAP_STATS_FILE.read_text(encoding="utf-8"))
-    except (OSError, ValidationError, ValueError) as exc:
-        raise HTTPException(
-            status_code=503,
-            detail=f"Could not load valid map stats from {MAP_STATS_FILE.name}: {exc}",
-        ) from exc
-
-
 @app.post(
     "/api/map-stats/upload",
     response_model=MapStatsResponse,
-    summary="Replace the map stats source with an uploaded ParserTime export",
+    summary="Calculate map stats and totals from an uploaded ParserTime export",
 )
 async def upload_map_stats(file: UploadFile) -> MapStatsResponse:
+    """Parse the uploaded export and return its stats. Nothing is saved on the server,
+    so the stats are shown only until the page is reloaded."""
     raw = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="The stats file must be 1 MB or smaller.")
@@ -306,20 +289,11 @@ async def upload_map_stats(file: UploadFile) -> MapStatsResponse:
         ) from exc
 
     try:
-        response = build_map_stats_response(text)
+        return build_map_stats_response(text)
     except (ValidationError, ValueError) as exc:
         raise HTTPException(
             status_code=400, detail=f"Could not read {file.filename or 'the file'}: {exc}"
         ) from exc
-
-    # Only a file that parsed cleanly replaces the current source.
-    temp_file = MAP_STATS_FILE.with_suffix(".txt.tmp")
-    try:
-        temp_file.write_text(text, encoding="utf-8")
-        temp_file.replace(MAP_STATS_FILE)
-    except OSError as exc:
-        raise HTTPException(status_code=500, detail=f"Could not save the stats file: {exc}") from exc
-    return response
 
 
 def read_cleaned_map_log() -> list[dict[str, str]]:

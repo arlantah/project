@@ -129,14 +129,14 @@
     <div id="map-stats-panel" hidden>
       <section>
         <h2>Stats file</h2>
-        <p class="section-note">Upload a ParserTime per-map stats export (.txt). It replaces the current stats only if every map in it can be read.</p>
-        <form id="stats-upload-form" class="upload-form">
+        <p class="section-note">Upload a ParserTime per-map stats export (.txt). The stats are shown only until you refresh or leave the page; nothing is saved.</p>
+        <form id="stats-upload-form" class="upload-form" autocomplete="off">
           <input id="stats-file" name="file" type="file" accept=".txt,text/plain" required aria-label="ParserTime stats file">
           <button id="stats-upload-button" class="upload-button" type="submit">Upload stats</button>
         </form>
         <p id="stats-upload-status" class="upload-status" role="status" hidden></p>
       </section>
-      <p id="map-stats-status" class="empty" role="status">Loading map stats…</p>
+      <p id="map-stats-status" class="empty" role="status"></p>
       <div id="map-stats-results" hidden>
       <section>
         <h2>Combined totals</h2>
@@ -558,7 +558,7 @@
 
       const [totals, perTen, list, chart] = containers;
       const results = document.querySelector("#map-stats-results");
-      if (!data.maps.length || !data.totals) {
+      if (!data || !data.maps.length) {
         results.hidden = true;
         status.className = "empty";
         status.textContent = "No stats file uploaded yet. Upload a ParserTime export above to see totals and per-map details.";
@@ -583,19 +583,6 @@
         // Fall through to the HTTP status text.
       }
       return response.statusText || `HTTP ${response.status}`;
-    }
-
-    async function loadMapStats() {
-      const status = document.querySelector("#map-stats-status");
-      try {
-        const response = await fetch("/api/map-stats");
-        if (!response.ok) throw new Error(await errorDetail(response));
-        showMapStats(await response.json());
-      } catch (error) {
-        status.className = "error";
-        status.textContent = `Unable to load map stats: ${error.message}`;
-        status.hidden = false;
-      }
     }
 
     function setupStatsUpload() {
@@ -625,7 +612,7 @@
           form.reset();
         } catch (error) {
           status.className = "upload-status error";
-          status.textContent = `Upload failed. The current stats were kept. ${error.message}`;
+          status.textContent = `Upload failed. ${error.message}`;
         } finally {
           button.disabled = false;
         }
@@ -635,7 +622,7 @@
     setupTabs();
     setupStatsUpload();
     loadStats();
-    loadMapStats();
+    showMapStats(null); // Every page load starts with no map stats.
   </script>
 </body>
 </html>

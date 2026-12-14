@@ -52,24 +52,23 @@ with the JSON file so it is included when deploying.
 ### Total Stats
 
 The **Total Stats** tab summarizes Arlanta's entered map data and keeps a
-per-map breakdown below it. The app does not scrape ParserTime and ships with
-no map stats: the tab stays empty until you upload an export. Use **Upload
-stats** at the top of the tab with the per-map stats copied from ParserTime as
-plain text: a `Scrim … · Map …` header, a `Role · Team · time played` line, then
-each stat label followed by its value. The upload is saved as
-`cache/map_stats.txt`; `code/parse_map_stats.py` treats `N/A` as zero and
-reports the line number of anything it cannot read. A sample export is in
-`tests/fixtures/map_stats_sample.txt`. To check a
-file without the server, run `python code/parse_map_stats.py path/to/file.txt`.
-The upload (`POST /api/map-stats/upload`) is checked first and replaces
-`cache/map_stats.txt` only if every map can be read.
+per-map breakdown below it. The app does not scrape ParserTime and stores no
+map stats: the tab is empty on every page load. Use **Upload stats** at the top
+of the tab with the per-map stats copied from ParserTime as plain text: a
+`Scrim … · Map …` header, a `Role · Team · time played` line, then each stat
+label followed by its value. `POST /api/map-stats/upload` parses the file with
+`code/parse_map_stats.py` (which treats `N/A` as zero and reports the line
+number of anything it cannot read) and returns the stats without saving them,
+so they are shown only until the page is refreshed. A sample export is in
+`tests/fixtures/map_stats_sample.txt`. To check a file without the server, run
+`python code/parse_map_stats.py path/to/file.txt`.
 Counts, damage, healing,
 and ultimate values are summed; K/D, KA/D, and DD/HR are recalculated from
 combined counts. The Per 10 Minutes section divides each nonzero metric's
 combined value by the playtime of maps where that metric is nonzero, then
 multiplies by 10. Zero values display as N/A and their map time is excluded
 for that metric. First-death percentages are simple averages of nonzero map
-values because event counts are not provided. `GET /api/map-stats` returns
+values because event counts are not provided. The upload endpoint returns
 both the map records and calculated totals.
 
 The Overview page's **Tournament Results** table is stored in the
