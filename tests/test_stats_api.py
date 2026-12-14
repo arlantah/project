@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -60,7 +61,20 @@ def test_tournament_results_are_in_api():
     assert results[6]["placement"] == "1st"
 
 
-def test_map_stats_api_returns_map_metrics():
+SAMPLE_EXPORT = "tests/fixtures/map_stats_sample.txt"
+
+
+def test_map_stats_api_is_empty_until_a_file_is_uploaded(tmp_path, monkeypatch):
+    monkeypatch.setattr(stats_api, "MAP_STATS_FILE", tmp_path / "map_stats.txt")
+
+    response = client.get("/api/map-stats")
+
+    assert response.status_code == 200
+    assert response.json() == {"player": "Arlanta", "maps": [], "totals": None}
+
+
+def test_map_stats_api_returns_map_metrics(monkeypatch):
+    monkeypatch.setattr(stats_api, "MAP_STATS_FILE", Path(SAMPLE_EXPORT))
     response = client.get("/api/map-stats")
 
     assert response.status_code == 200
@@ -163,7 +177,7 @@ def test_upload_replaces_map_stats_source(tmp_path, monkeypatch):
     source = tmp_path / "map_stats.txt"
     source.write_text("old contents\n", encoding="utf-8")
     monkeypatch.setattr(stats_api, "MAP_STATS_FILE", source)
-    with open("cache/map_stats.txt", "rb") as export:
+    with open(SAMPLE_EXPORT, "rb") as export:
         upload = export.read()
 
     response = client.post(

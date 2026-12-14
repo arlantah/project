@@ -62,8 +62,8 @@ def test_parses_one_map_block():
     assert metrics["team_first_death_pct"] == "5.9%"
 
 
-def test_parses_repository_source_file():
-    with open("cache/map_stats.txt", encoding="utf-8") as source:
+def test_parses_sample_export_file():
+    with open("tests/fixtures/map_stats_sample.txt", encoding="utf-8") as source:
         data = parse_map_stats_text(source.read())
 
     assert len(data["maps"]) == 16

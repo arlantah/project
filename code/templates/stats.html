@@ -137,6 +137,7 @@
         <p id="stats-upload-status" class="upload-status" role="status" hidden></p>
       </section>
       <p id="map-stats-status" class="empty" role="status">Loading map stats…</p>
+      <div id="map-stats-results" hidden>
       <section>
         <h2>Combined totals</h2>
         <p class="section-note">Totals across entered maps. K/D, KA/D and DD/HR are recalculated from combined stats; death percentages average nonzero map values. Zero values display as N/A.</p>
@@ -151,6 +152,7 @@
         <h2>Per-map details</h2>
         <div id="map-stats-list"></div>
       </section>
+      </div>
       <p class="attribution">Map data entered from user-provided ParserTime records.</p>
     </div>
     <div id="charts-panel" hidden>
@@ -410,7 +412,7 @@
       if (!maps.length) {
         const empty = document.createElement("p");
         empty.className = "empty";
-        empty.textContent = "No map stats added yet.";
+        empty.textContent = "No stats file uploaded yet. Upload one on the Total Stats tab.";
         container.append(empty);
         return;
       }
@@ -555,15 +557,19 @@
       for (const container of containers) container.replaceChildren();
 
       const [totals, perTen, list, chart] = containers;
-      renderMapTotals(totals, data.totals);
-      renderPerTenMinutes(perTen, data.totals.per_10_minutes);
-      if (!data.maps.length) {
+      const results = document.querySelector("#map-stats-results");
+      if (!data.maps.length || !data.totals) {
+        results.hidden = true;
         status.className = "empty";
-        status.textContent = "No map stats have been added yet.";
+        status.textContent = "No stats file uploaded yet. Upload a ParserTime export above to see totals and per-map details.";
         status.hidden = false;
+        renderHealingChart(chart, []);
         return;
       }
+      results.hidden = false;
       status.hidden = true;
+      renderMapTotals(totals, data.totals);
+      renderPerTenMinutes(perTen, data.totals.per_10_minutes);
       renderMapStats(list, data.maps);
       renderHealingChart(chart, data.maps);
     }

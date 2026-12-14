@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, HttpUrl, ValidationError
 
 from clean_map_log import CLEANED_COLUMNS
-from parse_map_stats import parse_map_stats_text
+from parse_map_stats import DEFAULT_PLAYER, parse_map_stats_text
 
 StatValue: TypeAlias = str | int | float | None
 StatRow: TypeAlias = dict[str, StatValue]
@@ -122,7 +122,7 @@ class MapTotals(BaseModel):
 class MapStatsResponse(BaseModel):
     player: str
     maps: list[MapStat]
-    totals: MapTotals
+    totals: MapTotals | None
 
 
 class MapLogSummary(BaseModel):
@@ -277,6 +277,9 @@ def build_map_stats_response(text: str) -> MapStatsResponse:
     summary="Get player stats by map and totals",
 )
 def get_map_stats() -> MapStatsResponse:
+    if not MAP_STATS_FILE.exists():
+        # Nothing uploaded yet: an empty result, not an error.
+        return MapStatsResponse(player=DEFAULT_PLAYER, maps=[], totals=None)
     try:
         return build_map_stats_response(MAP_STATS_FILE.read_text(encoding="utf-8"))
     except (OSError, ValidationError, ValueError) as exc:
