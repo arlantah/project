@@ -26,13 +26,3 @@
 @media (max-width: 520px) {
   .chart-row { grid-template-columns: 68px minmax(0, 1fr) 78px; gap: 8px; }
 }
-
-/* 1st death % scatter plot with a line of best fit */
-.chart-grid .chart-wide { grid-column: 1 / -1; }
-.scatter-chart { display: block; width: 100%; height: auto; }
-.scatter-grid { stroke: #2b3347; stroke-width: 1; }
-.scatter-axis { fill: #aeb5c8; font-size: 12px; }
-.scatter-fit { stroke: #f5c542; stroke-width: 2; stroke-dasharray: 6 4; }
-.scatter-dot { fill: #49c9bf; stroke: #191e2b; stroke-width: 2; cursor: default; }
-.scatter-dot:hover { r: 7; }
-.scatter-note { margin: 8px 0 0; color: #aeb5c8; font-size: .88rem; }

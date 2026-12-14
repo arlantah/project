@@ -25,7 +25,6 @@ function renderCharts(maps) {
     container.replaceChildren();
     renderBarChart(container, shownMaps, chart.metric);
   }
-  renderFirstDeathChart(document.querySelector("#first-death-chart"), shownMaps);
 }
 
 // One bar per map, grouped by scrim. Every bar in the chart shares one
@@ -91,91 +90,4 @@ function renderBarChart(container, maps, metric) {
     }
     container.append(group);
   }
-}
-
-// Scatter plot of 1st death % per map, in the order the maps were played,
-// with a least-squares line of best fit. Maps with 0% (N/A) are left out.
-function renderFirstDeathChart(container, maps) {
-  container.replaceChildren();
-
-  const points = [];
-  for (const map of maps) {
-    const value = parseFloat(map.metrics.first_death_pct);
-    if (value > 0) points.push({ map, value });
-  }
-  if (points.length < 2) {
-    const empty = document.createElement("p");
-    empty.className = "empty";
-    empty.textContent = maps.length
-      ? "Need at least two maps with 1st death % to draw a trend."
-      : "No stats file uploaded yet. Upload one on the Total Stats tab.";
-    container.append(empty);
-    return;
-  }
-
-  // Least-squares fit: value = slope * index + intercept.
-  const n = points.length;
-  let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
-  points.forEach((point, i) => {
-    sumX += i; sumY += point.value; sumXY += i * point.value; sumXX += i * i;
-  });
-  const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
-  const intercept = (sumY - slope * sumX) / n;
-
-  // Chart geometry.
-  const width = 640, height = 260;
-  const pad = { top: 16, right: 16, bottom: 36, left: 44 };
-  const plotW = width - pad.left - pad.right;
-  const plotH = height - pad.top - pad.bottom;
-  const maxValue = Math.max(...points.map((p) => p.value), intercept, intercept + slope * (n - 1));
-  const yMax = Math.ceil(maxValue / 5) * 5 || 5;
-  const x = (i) => pad.left + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
-  const y = (v) => pad.top + plotH - (Math.max(v, 0) / yMax) * plotH;
-
-  const ns = "http://www.w3.org/2000/svg";
-  const make = (tag, attrs) => {
-    const el = document.createElementNS(ns, tag);
-    for (const [key, val] of Object.entries(attrs)) el.setAttribute(key, val);
-    return el;
-  };
-
-  const svg = make("svg", {
-    viewBox: `0 0 ${width} ${height}`,
-    class: "scatter-chart",
-    role: "img",
-    "aria-label": `1st death % across ${n} maps, trend ${slope >= 0 ? "up" : "down"} ${Math.abs(slope).toFixed(2)} points per map`,
-  });
-
-  // Horizontal grid lines and y-axis labels.
-  for (let tick = 0; tick <= yMax; tick += yMax / 5) {
-    svg.append(make("line", { x1: pad.left, x2: width - pad.right, y1: y(tick), y2: y(tick), class: "scatter-grid" }));
-    const label = make("text", { x: pad.left - 8, y: y(tick) + 4, class: "scatter-axis", "text-anchor": "end" });
-    label.textContent = `${Math.round(tick)}%`;
-    svg.append(label);
-  }
-  const xLabel = make("text", { x: pad.left + plotW / 2, y: height - 6, class: "scatter-axis", "text-anchor": "middle" });
-  xLabel.textContent = "Maps in order played";
-  svg.append(xLabel);
-
-  // Line of best fit.
-  svg.append(make("line", {
-    x1: x(0), y1: y(intercept), x2: x(n - 1), y2: y(intercept + slope * (n - 1)), class: "scatter-fit",
-  }));
-
-  // One dot per map, with a hover tooltip.
-  points.forEach((point, i) => {
-    const dot = make("circle", { cx: x(i), cy: y(point.value), r: 5, class: "scatter-dot" });
-    const tip = make("title", {});
-    const scrim = /^\d+$/.test(point.map.scrim_id) ? `Scrim ${point.map.scrim_id}` : point.map.scrim_id;
-    tip.textContent = `${scrim} · Map ${point.map.map_id}: ${point.value}%`;
-    dot.append(tip);
-    svg.append(dot);
-  });
-
-  const note = document.createElement("p");
-  note.className = "scatter-note";
-  const direction = slope < 0 ? "down" : "up";
-  note.textContent = `Line of best fit: ${direction} ${Math.abs(slope).toFixed(2)} pts per map (from ${intercept.toFixed(1)}% to ${(intercept + slope * (n - 1)).toFixed(1)}%). Lower is better.`;
-
-  container.append(svg, note);
 }
