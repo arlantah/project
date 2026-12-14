@@ -1,40 +1,38 @@
-# Arlanta Overwatch Stats: IST356 Project
+# Overwatch Stats: IST356 Project
 
-A data pipeline and website for the Overwatch player **Arlanta**. It reads raw
-game files, cleans them into tables, saves the cleaned output, and shows the
-results on a FastAPI dashboard with totals, per-scrim summaries and charts.
+This project takes my Overwatch game files, cleans them up, and shows my stats
+on a website. The site has totals, stats for each scrim, and charts.
 
 ```
-raw match log (.txt) ──► clean_map_log.py ──► cache/cleaned_map_log.csv ──► /api/map-log
-ParserTime export or match log ──► upload ──► parse + pandas totals ──► Total Stats and Charts tabs
-cache/player_stats.json ──► /api/stats ──► Overview tab
+match log (.txt)            ──► clean_map_log.py ──► cache/cleaned_map_log.csv
+ParserTime file or log      ──► upload on website ──► totals + charts
+cache/player_stats.json     ──► Overview tab
 ```
 
-## Quick start
+## How to run it
 
-These steps were tested in the course dev container (GitHub Codespaces). Run
-every command from the repository root.
+Run these commands from the main project folder (they were tested in GitHub
+Codespaces).
 
-1. Install the packages (the course image already has most of them):
+1. Install what the project needs:
 
    ```bash
    pip install -r requirements.txt
    ```
 
-2. Start the website:
+2. Start the website. If it doesn't work, run the debugger and try again.
 
    ```bash
    uvicorn stats_api:app --app-dir code --host 0.0.0.0 --port 8000
    ```
 
-3. Open `http://127.0.0.1:8000/`. In Codespaces, use the forwarded port 8000 in
-   the **Ports** view.
+3. Open `http://127.0.0.1:8000/`. In Codespaces, open port 8000 from the
+   **Ports** tab.
 
-4. Open the **Total Stats** tab, choose
-   `tests/fixtures/map_stats_sample.txt` (16 maps from 3 scrims), and click
-   **Upload stats**. The combined totals, per-10-minute rates, totals by
-   scrim, per-map details and the **Charts** tab fill in. You can also upload
-   `tests/fixtures/match_log_sample.txt` (a raw match log).
+4. Go to the **Total Stats** tab, pick `tests/fixtures/map_stats_sample.txt`,
+   and click **Upload stats**. The totals, scrim table, map details and
+   **Charts** tab will fill in. You can also upload
+   `tests/fixtures/match_log_sample.txt`, which is a raw match log.
 
 5. Run the tests:
 
@@ -42,126 +40,101 @@ every command from the repository root.
    pytest tests
    ```
 
-## The pipeline
+## How it works
 
-### 1. Acquire
+### 1. Get the data
 
-| Source | Read by | What it is |
-| --- | --- | --- |
-| Raw match log (`Log-YYYY-MM-DD-HH-MM-SS.txt`) | `code/clean_map_log.py`, `code/parse_match_log.py` | A headerless, comma-separated event log written during a match. Each line is one event (damage, healing, kill, player_stat, …). |
-| ParserTime per-map export (`.txt`) | `code/parse_map_stats.py` | Per-map stats copied from ParserTime as plain text: a `Scrim … · Map …` header, then label and value lines. |
-| `cache/player_stats.json` | `code/stats_api.py` | Profile, team history, achievements and tournament results, entered from Liquipedia. The app does not scrape Liquipedia. |
+The project uses three kinds of files:
 
-### 2. Transform
+- **Match logs** (`Log-....txt`): the game writes one line for every event,
+  like damage, healing or a kill.
+- **ParserTime files** (`.txt`): stats for each map, copied from ParserTime.
+- **`cache/player_stats.json`**: my profile, teams and tournament results,
+  typed in from Liquipedia.
 
-- **Cleaning raw logs** (`clean_map_log.py`): checks and strips the `[HH:MM:SS]`
-  timestamps, converts elapsed seconds to numbers, and skips blank lines. It
-  also joins `(x, y, z)` positions back together (the commas inside them split
-  each one across three fields) and finds the team, player and hero for each
-  event type. Every event is reshaped into the same eight columns, and
-  event-specific values are kept as JSON.
-- **Parsing stats** (`parse_map_stats.py`, `parse_match_log.py`): turns text
-  into numbers and percentages, treats `N/A` as zero, and reports the line
-  number of anything it can't read. For match logs it takes Arlanta's
-  `player_stat` rows from the last round, adds them up across heroes, and
-  reads the match date from the filename.
-- **Totals with pandas** (`stats_api.py`): puts the maps in a DataFrame and
-  sums the stats. It recalculates K/D, KA/D and DD/HR from the combined
-  counts, computes per-10-minute rates over the maps where a stat is nonzero,
-  and uses `groupby("scrim_id").agg(...)` for totals by scrim.
+### 2. Clean and change the data
 
-### 3. Save
+- `clean_map_log.py` fixes the messy match log. It removes the brackets from
+  times, turns text into numbers, skips blank lines, and puts every event into
+  the same 8 columns.
+- `parse_map_stats.py` and `parse_match_log.py` read the stat files. They
+  turn text like `15m 10s` and `16.7%` into numbers and treat `N/A` as 0. If a
+  line is wrong, they say which line.
+- `stats_api.py` uses **pandas** to add up the stats, work out K/D and
+  per-10-minute numbers, and group the maps by scrim.
 
-`clean_map_log.py` saves the cleaned events with pandas `to_csv` to
-`cache/cleaned_map_log.csv`. The API reads that file back with `pd.read_csv`.
-The committed CSV was made from the full log of a match on Busan (2,648
-events). The full log isn't in the repository, so to rerun this step use the
-sample:
+### 3. Save the data
+
+The cleaned match log is saved as `cache/cleaned_map_log.csv`. To try the
+cleaning step yourself, run:
 
 ```bash
 python code/clean_map_log.py tests/fixtures/match_log_sample.txt cache/sample_cleaned.csv
 ```
 
-Running it with only a log path overwrites `cache/cleaned_map_log.csv`.
+Files you upload on the website are **not** saved. They go away when you
+refresh the page.
 
-Uploaded files are processed in memory and **not** saved, so the results
-disappear when the page is refreshed. This was a deliberate choice: uploads
-are personal stats files, not shared data.
+### 4. Show the data
 
-### 4. Serve and visualize
+The website has three tabs:
 
-| Route | What it returns |
-| --- | --- |
-| `/` | The dashboard (Overview, Total Stats and Charts tabs) |
-| `GET /api/stats` | The contents of `cache/player_stats.json` |
-| `POST /api/map-stats/upload` | Per-map stats, combined totals and per-scrim totals for an uploaded file |
-| `GET /api/map-log` | Event counts from the cleaned CSV (pandas `value_counts`) |
-| `GET /api/map-log/cleaned.csv` | Download of the cleaned CSV |
-| `/docs` | Interactive API documentation |
+- **Overview**: my profile, teams and tournament results.
+- **Total Stats**: upload a file to see totals, stats per scrim and each map.
+- **Charts**: eliminations, damage and healing for each map. The best map in
+  each scrim is gold.
 
-The **Charts** tab draws eliminations, damage dealt and healing dealt for each
-map, grouped by scrim. The best map in each scrim is shown in gold. The chart
-code is in `code/static/charts.js` and `code/static/charts.css`.
+You can also see the raw data at `/api/stats`, `/api/map-log` and `/docs`.
 
-## Course techniques used
+## What I used from class
 
-| Technique | Where | Why it fits |
+| Technique | Where | Why |
 | --- | --- | --- |
-| Reading files and string handling | `clean_map_log.py`, `parse_map_stats.py` | Both sources are messy text: brackets around timestamps, `15m 10s` durations, `16.7%` percentages, `N/A` values. |
-| Data cleaning and reshaping | `clean_map_log.py` | Every event type has a different number of fields. Reshaping them into shared columns makes the log loadable as a table. |
-| Date handling | `parse_match_log.py` | The match date is only in the log's filename. |
-| pandas: DataFrame, `to_csv`, `read_csv`, filters, `value_counts`, `groupby` | `clean_map_log.py`, `stats_api.py` | Totals, per-scrim summaries and event counts are column operations over many rows, which is what pandas is for. |
-| JSON | `cache/player_stats.json`, `fields_json` column | Nested profile data, and event values that don't share columns. |
-| Web API with FastAPI | `stats_api.py` | Lets the dashboard, and anyone else, get the data as JSON and upload new files. |
-| Error handling | All modules | Bad files return clear 400 or 413 messages with line numbers instead of crashing. |
-| Testing with pytest | `tests/` | Unit tests for each parser, API tests and a smoke test that runs the cleaner from the terminal. |
+| Reading files and working with text | `clean_map_log.py`, `parse_map_stats.py` | The game files are messy text. |
+| Cleaning and reshaping data | `clean_map_log.py` | Each event has a different number of fields, so they need to be put in the same columns. |
+| Dates | `parse_match_log.py` | The match date is in the file name. |
+| pandas | `clean_map_log.py`, `stats_api.py` | Easy way to add up, count and group lots of rows. |
+| JSON | `cache/player_stats.json` | Stores my profile info. |
+| FastAPI | `stats_api.py` | Runs the website and lets you upload files. |
+| Error handling | All files | Bad files show a clear message instead of crashing. |
+| pytest | `tests/` | Checks that each part works. |
 
-The raw log is read with `csv.reader`, not `pd.read_csv`. `read_csv` needs
-every line to have the same columns, and the log doesn't, so pandas starts
-after the rows are cleaned.
+The raw match log is read with `csv.reader` instead of pandas. pandas needs
+every line to have the same number of columns, and the log doesn't.
 
-## Project layout
+## Files
 
-| Path | Contents |
+| File | What it does |
 | --- | --- |
-| `code/clean_map_log.py` | Raw match log → cleaned CSV |
-| `code/parse_match_log.py` | Raw match log → Arlanta's stats for that map |
-| `code/parse_map_stats.py` | ParserTime export → per-map stats |
-| `code/stats_api.py` | FastAPI app: routes, pandas totals, per-scrim totals |
-| `code/templates/stats.html` | Dashboard page |
-| `code/static/` | Chart code, logos and the player picture |
-| `cache/` | Saved pipeline output and the player profile JSON |
-| `tests/` | pytest tests and sample input files in `tests/fixtures/` |
-| `render.yaml` | Optional deployment to Render |
+| `code/clean_map_log.py` | Cleans a match log and saves it as a CSV |
+| `code/parse_match_log.py` | Gets my stats from a match log |
+| `code/parse_map_stats.py` | Gets my stats from a ParserTime file |
+| `code/stats_api.py` | Runs the website and adds up the stats |
+| `code/templates/stats.html` | The website page |
+| `code/static/` | Charts, logos and my picture |
+| `cache/` | Saved data |
+| `tests/` | Tests and sample files |
 
-## Development history
+## How I built it
 
-The steps toward the final version are in the commit history
-(`git log --oneline`). It goes from a hard-coded JSON stats page, to file
-uploads with nothing stored on the server, to separate cleaning and parsing
-modules, to the chart file, match-log support and pandas totals.
-
-## Deploying (optional)
-
-`render.yaml` is a Render Blueprint. Push the repository to GitHub, create a new
-Blueprint in Render, and select the repository. The data in
-`cache/player_stats.json` becomes public, so keep private information out of it.
+You can see each step in the commit history. I started with a stats page
+using a fixed JSON file. Then I added file uploads, split the code into
+cleaning and reading files, and added charts, match log support and pandas.
 
 ## AI use statement
 
-> **Draft. Edit this so it accurately describes how you worked before turning it in.**
-
 I used Claude (Anthropic) in Claude Code as a coding assistant on this project.
-It helped write and refactor code, including:
+It helped with:
 
-- the match-log parser
-- moving the charts into their own file
-- switching the totals and the saving of the cleaned CSV to pandas
-- the dashboard styling
-- tests and this README
+- the match log reader
+- switching the totals and the cleaned CSV to pandas
+- the website styling
+- this README
+- debugging when code wasn't working or showed errors
+- repetitive code
 
 I chose the data sources, decided what the site should show, and gave the
 requirements. I reviewed and ran all the code myself and can explain how each
-part works. I also asked for the code to be rewritten in the beginner style used
-in IST356, so it matches what we learned in class. *[Add anything you wrote or
-designed without AI, and anything you changed after reviewing its output.]*
+part works. I pulled files from ParserTime to use in this example, but the raw
+files still work. AI designed the website's look with the colors and style I
+asked for, based on what I wanted and how I wanted it shown.
