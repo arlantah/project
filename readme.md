@@ -32,7 +32,8 @@ Codespaces).
 4. Go to the **Total Stats** tab, pick `tests/fixtures/map_stats_sample.txt`,
    and click **Upload stats**. The totals, scrim table, map details and
    **Charts** tab will fill in. You can also upload
-   `tests/fixtures/match_log_sample.txt`, which is a raw match log.
+   `tests/fixtures/match_log_sample.txt`, which is a match log that was already
+  cleaned. Raw match logs (`Log-....txt`) work too.
 
 5. Run the tests:
 
@@ -47,7 +48,9 @@ Codespaces).
 The project uses three kinds of files:
 
 - **Match logs** (`Log-....txt`): the game writes one line for every event,
-  like damage, healing or a kill.
+  like damage, healing or a kill. A match log that was already cleaned by
+  `clean_map_log.py` (the CSV with `timestamp,event_type,...` columns) can be
+  used the same way, even if it is saved as `.txt`.
 - **ParserTime files** (`.txt`): stats for each map, copied from ParserTime.
 - **`cache/player_stats.json`**: my profile, teams and tournament results,
   typed in from Liquipedia.

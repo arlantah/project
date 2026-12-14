@@ -11,6 +11,9 @@ The raw log is read with csv.reader, not pd.read_csv, because every event type
 has a different number of fields and each (x, y, z) position is split across
 three fields. pd.read_csv needs every line to have the same columns.
 
+If the file was already cleaned (it starts with the cleaned CSV header), it
+is checked and saved again as it is.
+
 Run it from the terminal:
 
     python code/clean_map_log.py path/to/Log-2026-09-10-20-05-16.txt
@@ -233,21 +236,38 @@ def clean_row(row, line_number):
     }
 
 
-def clean_map_log(input_path, output_path):
-    """Read the raw log, write the cleaned CSV, and return how many events were written."""
-    cleaned_rows = []
-
-    with open(input_path, newline="", encoding="utf-8") as source:
-        reader = csv.reader(source)
-        line_number = 0
-        for row in reader:
-            line_number = line_number + 1
+def is_already_cleaned(input_path):
+    """Return True if the file's first non-blank line is the cleaned CSV header."""
+    with open(input_path, newline="", encoding="utf-8-sig") as source:
+        for row in csv.reader(source):
             if is_blank_row(row):
                 continue
-            cleaned_rows.append(clean_row(row, line_number))
+            columns = []
+            for field in row:
+                columns.append(field.strip())
+            return columns == CLEANED_COLUMNS
+    return False
 
-    # Put the cleaned rows in a DataFrame (one row per event).
-    events = pd.DataFrame(cleaned_rows, columns=CLEANED_COLUMNS)
+
+def clean_map_log(input_path, output_path):
+    """Read the raw log, write the cleaned CSV, and return how many events were written."""
+    if is_already_cleaned(input_path):
+        # Already in the cleaned columns: just load it so it is saved the same way.
+        events = pd.read_csv(input_path, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+        events.columns = CLEANED_COLUMNS
+    else:
+        cleaned_rows = []
+        with open(input_path, newline="", encoding="utf-8") as source:
+            reader = csv.reader(source)
+            line_number = 0
+            for row in reader:
+                line_number = line_number + 1
+                if is_blank_row(row):
+                    continue
+                cleaned_rows.append(clean_row(row, line_number))
+
+        # Put the cleaned rows in a DataFrame (one row per event).
+        events = pd.DataFrame(cleaned_rows, columns=CLEANED_COLUMNS)
 
     # Make sure the output folder exists, then save the DataFrame as a CSV.
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)

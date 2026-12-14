@@ -73,3 +73,20 @@ def test_date_comes_from_the_log_file_name():
     assert date_from_file_name("Log-2026-09-10-20-05-16.txt") == "2026-09-10 20:05"
     assert date_from_file_name("stats.txt") is None
     assert date_from_file_name(None) is None
+
+
+def test_cleaned_csv_gives_the_same_stats_as_the_raw_log(tmp_path):
+    from clean_map_log import clean_map_log
+
+    raw = tmp_path / "raw.txt"
+    raw.write_text(
+        "[00:00:00] ,match_start,0,Ilios,Control,Team 1,Team 2\n"
+        f"[00:05:00] ,player_stat,200,1,Team 1,Arlanta,Kiriko,3,1,1,{','.join(['0'] * 29)},100\n",
+        encoding="utf-8",
+    )
+    cleaned = tmp_path / "cleaned.txt"
+    clean_map_log(raw, cleaned)
+    cleaned_text = cleaned.read_text(encoding="utf-8")
+
+    assert looks_like_match_log(cleaned_text)
+    assert parse_match_log_text(cleaned_text) == parse_match_log_text(raw.read_text(encoding="utf-8"))

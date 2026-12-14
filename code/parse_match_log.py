@@ -1,9 +1,13 @@
-"""Read Arlanta's stats from a raw Overwatch match log (Log-....txt).
+"""Read Arlanta's stats from an Overwatch match log (Log-....txt).
 
 A match log has one event per line, for example:
 
     [00:00:00] ,match_start,0,Busan,Control,Team 1,Team 2
     [00:05:02] ,player_stat,204.34,1,Team 1,Arlanta,Kiriko,8,2,1,2849.60,...
+
+It can also read a match log that was already cleaned by clean_map_log.py
+(the CSV with the columns timestamp,event_type,...,fields_json,positions_json),
+even if it was saved as a .txt file.
 
 At the end of every round the log writes a "player_stat" line for each player
 and hero they played. Those numbers add up everything so far in the match, so
@@ -21,7 +25,7 @@ import csv
 import json
 import sys
 
-from clean_map_log import is_timestamp
+from clean_map_log import CLEANED_COLUMNS, is_timestamp
 from parse_map_stats import DEFAULT_PLAYER
 
 # The numbers on a player_stat line, in order, after: time, round, team, player, hero.
@@ -62,15 +66,71 @@ PLAYER_STAT_COLUMNS = [
 ]
 
 
+def is_cleaned_header(line):
+    """Return True if the line is the header of a cleaned map log CSV."""
+    columns = []
+    for column in line.strip().split(","):
+        columns.append(column.strip())
+    return columns == CLEANED_COLUMNS
+
+
 def looks_like_match_log(text):
-    """Return True if the first non-blank line starts with a timestamp like [00:00:00]."""
+    """Return True if the first non-blank line starts with a timestamp like [00:00:00],
+    or is the header of a cleaned map log CSV."""
     for line in text.splitlines():
         line = line.strip()
         if line == "":
             continue
+        if is_cleaned_header(line):
+            return True
         first_field = line.split(",")[0].strip()
         return is_timestamp(first_field)
     return False
+
+
+def read_log_rows(text):
+    """Return [line_number, row] for every line, with each row laid out like a raw log line:
+    [timestamp, event_type, elapsed_seconds, field, field, ...].
+
+    A cleaned CSV keeps the event's fields in its fields_json column, so those
+    are put back after the first three columns.
+    """
+    rows = []
+    is_cleaned = None  # we find out from the first non-blank line
+    fields_column = CLEANED_COLUMNS.index("fields_json")
+
+    line_number = 0
+    for row in csv.reader(text.splitlines()):
+        line_number = line_number + 1
+        if len(row) == 0 or ",".join(row).strip() == "":
+            continue
+
+        if is_cleaned is None:
+            is_cleaned = is_cleaned_header(",".join(row))
+            if is_cleaned:
+                continue  # skip the header line
+
+        if not is_cleaned:
+            rows.append([line_number, row])
+            continue
+
+        if len(row) != len(CLEANED_COLUMNS):
+            raise ValueError(
+                f"Line {line_number}: expected {len(CLEANED_COLUMNS)} columns, got {len(row)}."
+            )
+        try:
+            fields = json.loads(row[fields_column])
+        except json.JSONDecodeError:
+            raise ValueError(f"Line {line_number}: fields_json is not valid JSON.")
+        if not isinstance(fields, list):
+            raise ValueError(f"Line {line_number}: fields_json should be a list.")
+
+        raw_row = [row[0], row[1], row[2]]
+        for field in fields:
+            raw_row.append(str(field))
+        rows.append([line_number, raw_row])
+
+    return rows
 
 
 def date_from_file_name(file_name):
@@ -120,9 +180,7 @@ def parse_match_log_text(text, player=DEFAULT_PLAYER, file_name=None):
     # round number -> list of [hero, stats] for the player in that round
     stats_by_round = {}
 
-    line_number = 0
-    for row in csv.reader(text.splitlines()):
-        line_number = line_number + 1
+    for line_number, row in read_log_rows(text):
         if len(row) < 2:
             continue
         event_type = row[1].strip()
