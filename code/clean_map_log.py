@@ -1,12 +1,25 @@
-"""Normalize event records from an Overwatch map log into a tidy CSV."""
+"""Clean an Overwatch map log into a tidy CSV file.
 
-import argparse
+Each line of the raw log is one event, for example:
+
+    [00:01:53] ,damage,15.17,Team 1,Arlanta,Kiriko,Team 2,GodBaby,D.Va,...,(-343.54, 13.04, 165.11)
+
+This program turns every event into a row with the same eight columns, so the
+data is easy to load later (for example with pandas or csv.DictReader).
+
+Run it from the terminal:
+
+    python code/clean_map_log.py path/to/Log-2026-09-10-20-05-16.txt
+    python code/clean_map_log.py path/to/log.txt path/to/output.csv
+"""
+
 import csv
 import json
-import re
+import sys
 from pathlib import Path
 
-CLEANED_COLUMNS = (
+# The columns of the cleaned CSV, in order.
+CLEANED_COLUMNS = [
     "timestamp",
     "event_type",
     "elapsed_seconds",
@@ -15,140 +28,237 @@ CLEANED_COLUMNS = (
     "hero",
     "fields_json",
     "positions_json",
-)
+]
 
-TIMESTAMP_PATTERN = re.compile(r"\[(\d{2}:\d{2}:\d{2})\]")
-COORDINATE_PATTERN = re.compile(
-    r"\(\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*,"
-    r"\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*,"
-    r"\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*\)"
-)
+# Where the cleaned CSV is saved if no output path is given.
+DEFAULT_OUTPUT = Path(__file__).resolve().parent.parent / "cache" / "cleaned_map_log.csv"
 
-PLAYER_FIELD_OFFSETS = {
-    "ability_1_used": (0, 1, 2),
-    "ability_2_used": (0, 1, 2),
-    "damage": (0, 1, 2),
-    "defensive_assist": (0, 1, 2),
-    "healing": (0, 1, 2),
-    "hero_spawn": (0, 1, 2),
-    "kill": (0, 1, 2),
-    "offensive_assist": (0, 1, 2),
-    "ultimate_charged": (0, 1, 2),
-    "ultimate_end": (0, 1, 2),
-    "ultimate_start": (0, 1, 2),
-}
+# Events about one player. Their fields start with: team, player, hero.
+PLAYER_EVENTS = [
+    "ability_1_used",
+    "ability_2_used",
+    "damage",
+    "defensive_assist",
+    "healing",
+    "hero_spawn",
+    "kill",
+    "offensive_assist",
+    "ultimate_charged",
+    "ultimate_end",
+    "ultimate_start",
+]
 
 
-def _extract_positions(fields: list[str]) -> tuple[list[str], list[list[float]]]:
-    remaining_fields = []
+def is_digits(text):
+    """Return True if text is one or more of the digits 0-9."""
+    if text == "":
+        return False
+    for character in text:
+        if character not in "0123456789":
+            return False
+    return True
+
+
+def is_number(text):
+    """Return True if text is a plain number such as 12, -1.5, .5 or 1e-05."""
+    if text == "":
+        return False
+    # Only allow characters that can appear in a number.
+    # (This rejects words that Python would accept, like "nan" or "inf".)
+    for character in text:
+        if character not in "0123456789+-.eE":
+            return False
+    try:
+        float(text)
+    except ValueError:
+        return False
+    return True
+
+
+def is_timestamp(text):
+    """Return True if text looks like [HH:MM:SS], for example [00:01:53]."""
+    if len(text) != 10 or text[0] != "[" or text[-1] != "]":
+        return False
+    parts = text[1:-1].split(":")
+    if len(parts) != 3:
+        return False
+    for part in parts:
+        if len(part) != 2 or not is_digits(part):
+            return False
+    return True
+
+
+def is_blank_row(row):
+    """Return True if every field in the row is empty or only spaces."""
+    for field in row:
+        if field.strip() != "":
+            return False
+    return True
+
+
+def read_coordinate(text):
+    """Turn text like '(-1.25,2.5,3.75)' into a list of three numbers."""
+    inside = text[1:-1]  # drop the ( and )
+    parts = inside.split(",")
+    if len(parts) != 3:
+        raise ValueError(f"Invalid coordinate tuple in map log: '{text}'")
+
+    numbers = []
+    for part in parts:
+        part = part.strip()
+        if not is_number(part):
+            raise ValueError(f"Invalid coordinate tuple in map log: '{text}'")
+        numbers.append(float(part))
+    return numbers
+
+
+def split_positions(fields):
+    """Separate coordinates from the other fields.
+
+    The log writes a position as (x, y, z). Because the log is comma-separated,
+    one position is split across three fields: "(x", "y", "z)". This joins
+    them back together.
+
+    Returns two lists: the other fields, and the positions.
+    """
+    other_fields = []
     positions = []
     index = 0
 
     while index < len(fields):
         field = fields[index].strip()
+
+        # A normal field: keep it.
         if not field.startswith("("):
-            remaining_fields.append(field)
-            index += 1
+            other_fields.append(field)
+            index = index + 1
             continue
 
-        fragments = [field]
-        while not fragments[-1].endswith(")"):
-            index += 1
+        # The start of a position: collect pieces until one ends with ")".
+        pieces = [field]
+        while not pieces[-1].endswith(")"):
+            index = index + 1
             if index >= len(fields):
                 raise ValueError("Incomplete coordinate tuple in map log.")
-            fragments.append(fields[index].strip())
+            pieces.append(fields[index].strip())
 
-        coordinate_text = ",".join(fragments)
-        match = COORDINATE_PATTERN.fullmatch(coordinate_text)
-        if match is None:
-            raise ValueError(f"Invalid coordinate tuple in map log: {coordinate_text!r}")
-        positions.append([float(value) for value in match.groups()])
-        index += 1
+        coordinate_text = ",".join(pieces)
+        positions.append(read_coordinate(coordinate_text))
+        index = index + 1
 
-    return remaining_fields, positions
+    return other_fields, positions
 
 
-def _player_fields(event_type: str, fields: list[str]) -> tuple[str | None, str | None, str | None]:
+def find_player(event_type, fields):
+    """Return the team, player and hero for an event about one player.
+
+    Events that are not about one player get three empty strings.
+    """
+    # Work out which fields hold the team, player and hero.
     if event_type == "player_stat":
-        offsets = (1, 2, 3)
+        team_index = 1
+        player_index = 2
+        hero_index = 3
     elif event_type == "hero_swap":
-        offsets = (0, 1, None)
+        team_index = 0
+        player_index = 1
+        hero_index = None  # hero_swap lists two heroes, so we leave hero empty
+    elif event_type in PLAYER_EVENTS:
+        team_index = 0
+        player_index = 1
+        hero_index = 2
     else:
-        offsets = PLAYER_FIELD_OFFSETS.get(event_type)
-        if offsets is None:
-            return None, None, None
+        return "", "", ""
 
-    team_index, player_index, hero_index = offsets
+    # Too few fields to include a player.
     if len(fields) <= player_index:
-        return None, None, None
+        return "", "", ""
 
-    team = fields[team_index] if len(fields) > team_index else None
+    team = fields[team_index]
     player = fields[player_index]
-    hero = fields[hero_index] if hero_index is not None and len(fields) > hero_index else None
-    if team == "All Teams" or player in {"", "0"}:
-        return None, None, None
+    hero = ""
+    if hero_index is not None and len(fields) > hero_index:
+        hero = fields[hero_index]
+
+    # These are not real players.
+    if team == "All Teams" or player == "" or player == "0":
+        return "", "", ""
     return team, player, hero
 
 
-def clean_map_log(input_path: Path, output_path: Path) -> int:
-    """Write a normalized CSV and return its event-row count."""
+def to_json(value):
+    """Turn a list into compact JSON text for one CSV cell."""
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+
+
+def clean_row(row, line_number):
+    """Turn one raw log row into a dictionary with the cleaned columns."""
+    if len(row) < 3:
+        raise ValueError(f"Line {line_number} has fewer than three fields.")
+
+    # Column 1: the timestamp, such as [00:01:53]
+    timestamp_text = row[0].strip()
+    if not is_timestamp(timestamp_text):
+        raise ValueError(f"Line {line_number} has an invalid timestamp: '{row[0]}'")
+    timestamp = timestamp_text[1:-1]  # drop the [ and ]
+
+    # Column 2: the event type, such as damage
+    event_type = row[1].strip()
+
+    # Column 3: seconds since the round started
+    try:
+        elapsed_seconds = float(row[2].strip())
+    except ValueError:
+        raise ValueError(f"Line {line_number} has invalid elapsed seconds: '{row[2]}'")
+
+    # Everything after that is event-specific.
+    fields, positions = split_positions(row[3:])
+    team, player, hero = find_player(event_type, fields)
+
+    return {
+        "timestamp": timestamp,
+        "event_type": event_type,
+        "elapsed_seconds": f"{elapsed_seconds:g}",  # 1.250 -> 1.25, 0010 -> 10
+        "team": team,
+        "player": player,
+        "hero": hero,
+        "fields_json": to_json(fields),
+        "positions_json": to_json(positions),
+    }
+
+
+def clean_map_log(input_path, output_path):
+    """Read the raw log, write the cleaned CSV, and return how many events were written."""
     cleaned_rows = []
-    with input_path.open(newline="", encoding="utf-8") as source:
-        for line_number, row in enumerate(csv.reader(source), start=1):
-            if not row or all(not field.strip() for field in row):
+
+    with open(input_path, newline="", encoding="utf-8") as source:
+        reader = csv.reader(source)
+        line_number = 0
+        for row in reader:
+            line_number = line_number + 1
+            if is_blank_row(row):
                 continue
-            if len(row) < 3:
-                raise ValueError(f"Line {line_number} has fewer than three fields.")
+            cleaned_rows.append(clean_row(row, line_number))
 
-            timestamp_match = TIMESTAMP_PATTERN.fullmatch(row[0].strip())
-            if timestamp_match is None:
-                raise ValueError(f"Line {line_number} has an invalid timestamp: {row[0]!r}")
-            event_type = row[1].strip()
-            try:
-                elapsed_seconds = float(row[2].strip())
-            except ValueError as exc:
-                raise ValueError(
-                    f"Line {line_number} has invalid elapsed seconds: {row[2]!r}"
-                ) from exc
-
-            fields, positions = _extract_positions(row[3:])
-            team, player, hero = _player_fields(event_type, fields)
-            cleaned_rows.append(
-                {
-                    "timestamp": timestamp_match.group(1),
-                    "event_type": event_type,
-                    "elapsed_seconds": f"{elapsed_seconds:g}",
-                    "team": team or "",
-                    "player": player or "",
-                    "hero": hero or "",
-                    "fields_json": json.dumps(fields, separators=(",", ":"), ensure_ascii=False),
-                    "positions_json": json.dumps(
-                        positions, separators=(",", ":"), ensure_ascii=False
-                    ),
-                }
-            )
-
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", newline="", encoding="utf-8") as output:
+    # Make sure the output folder exists, then write the CSV.
+    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+    with open(output_path, "w", newline="", encoding="utf-8") as output:
         writer = csv.DictWriter(output, fieldnames=CLEANED_COLUMNS)
         writer.writeheader()
         writer.writerows(cleaned_rows)
+
     return len(cleaned_rows)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", type=Path, help="Path to the original map log")
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=Path(__file__).resolve().parent.parent / "cache" / "cleaned_map_log.csv",
-        help="Path for the cleaned CSV",
-    )
-    arguments = parser.parse_args()
-    count = clean_map_log(arguments.input, arguments.output)
-    print(f"Wrote {count} cleaned events to {arguments.output}")
-
-
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) < 2 or len(sys.argv) > 3:
+        print("Usage: python code/clean_map_log.py LOG_FILE [OUTPUT_CSV]")
+        sys.exit(1)
+
+    input_path = sys.argv[1]
+    output_path = DEFAULT_OUTPUT
+    if len(sys.argv) == 3:
+        output_path = sys.argv[2]
+
+    count = clean_map_log(input_path, output_path)
+    print(f"Wrote {count} cleaned events to {output_path}")
