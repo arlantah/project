@@ -1,0 +1,22 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run website",
+			"type": "shell",
+			"command": "uvicorn",
+			"args": [
+				"stats_api:app",
+				"--app-dir",
+				"code",
+				"--host",
+				"127.0.0.1",
+				"--port",
+				"8000",
+				"--reload"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}
