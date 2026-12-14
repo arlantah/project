@@ -23,7 +23,8 @@
     .subtitle { margin: 8px 0 28px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
     .team-list { list-style: none; margin: 0; padding: 0; }
-    .team-list li { padding: 10px 0; border-bottom: 1px solid #2b3347; }
+    .team-list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #2b3347; }
+    .team-logo { flex: none; width: 44px; height: 44px; padding: 4px; border-radius: 8px; background: #f4f5f8; object-fit: contain; }
     .team-list li:last-child { border-bottom: 0; }
     .team-name, .team-dates { display: block; }
     .team-name { font-weight: 650; }
@@ -320,18 +321,28 @@
       list.className = "team-list";
       for (const entry of teams) {
         const item = document.createElement("li");
+        if (entry.logo) {
+          const logo = document.createElement("img");
+          logo.className = "team-logo";
+          logo.src = entry.logo;
+          logo.alt = `${displayValue(entry.team)} logo`;
+          item.append(logo);
+        }
+
+        const text = document.createElement("div");
         const name = document.createElement("span");
         name.className = "team-name";
         name.textContent = displayValue(entry.team);
-        item.append(name);
+        text.append(name);
 
         const dates = [entry.start_date, entry.end_date].filter(Boolean);
         if (dates.length) {
           const dateRange = document.createElement("span");
           dateRange.className = "team-dates";
           dateRange.textContent = dates.join(" – ");
-          item.append(dateRange);
+          text.append(dateRange);
         }
+        item.append(text);
         list.append(item);
       }
       container.append(list);

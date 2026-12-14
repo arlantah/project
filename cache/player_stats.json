@@ -18,22 +18,26 @@
     {
       "team": "Syracuse University",
       "start_date": "2026-09-01",
-      "end_date": "Present"
+      "end_date": "Present",
+      "logo": "/static/logos/syracuse.webp"
     },
     {
       "team": "Converse University",
       "start_date": "2024-09-01",
-      "end_date": "2026-05-15"
+      "end_date": "2026-05-15",
+      "logo": "/static/logos/converse.png"
     },
     {
       "team": "NTMR Academy",
       "start_date": "2025-06-01",
-      "end_date": "2026-05-15"
+      "end_date": "2026-05-15",
+      "logo": "/static/logos/ntmr-academy.png"
     },
     {
       "team": "University of New Haven",
       "start_date": "2023-09-01",
-      "end_date": "2024-05-15"
+      "end_date": "2024-05-15",
+      "logo": "/static/logos/new-haven.webp"
     }
   ],
   "achievements": [
