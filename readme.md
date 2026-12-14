@@ -1,15 +1,5 @@
 # IST356 Project
 
-This is an **empty project repository**. Fork it to start your IST356 project. It has the same development environment as the course repository and the assignments, so everything you used in class (Python, pandas, Streamlit, FastAPI, Playwright, Jupyter, pytest) is ready to go.
-
-**Project details, requirements, what to turn in, and the rubric are in the syllabus:**
-https://mafudge.github.io/ist356/syllabus.html#project
-
-## Getting Started
-
-1. Fork this repository to your own GitHub account.
-2. Open your fork in a GitHub Codespace, or clone it and choose **Reopen in Container** in VS Code (you need Docker Desktop). It uses the same `mafudge/ist356` image as the course.
-3. If your project needs a package the image doesn't have, add it to `requirements.txt`. It is installed when the container is created, or you can run `pip install -r requirements.txt` yourself.
 
 ## Folder Layout
 
