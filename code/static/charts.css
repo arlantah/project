@@ -1,5 +1,9 @@
 /* Styles for every chart on the dashboard. */
 
+/* Charts tab: two charts side by side on each row */
+.chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+.chart-grid section { margin-top: 0; }
+
 /* Bar charts: one row per map, grouped by scrim */
 .chart-scrim { margin-top: 24px; }
 .chart-scrim h3 { margin: 0 0 12px; font-size: 1rem; }
@@ -13,6 +17,11 @@
 .chart-row.best .chart-bar { background: #f5c542; }
 .chart-row.best .chart-map-label,
 .chart-row.best .chart-value { color: #f5c542; font-weight: 650; }
+
+/* On small screens, show one chart per row */
+@media (max-width: 760px) {
+  .chart-grid { grid-template-columns: 1fr; }
+}
 
 @media (max-width: 520px) {
   .chart-row { grid-template-columns: 68px minmax(0, 1fr) 78px; gap: 8px; }
