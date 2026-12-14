@@ -24,7 +24,10 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
     .team-list { list-style: none; margin: 0; padding: 0; }
     .team-list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #2b3347; }
-    .team-logo { flex: none; width: 44px; height: 44px; padding: 4px; border-radius: 8px; background: #f4f5f8; object-fit: contain; }
+    .team-logo { flex: none; width: 72px; height: 72px; object-fit: contain; }
+    .split-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+    .split-row > section { margin-top: 0; }
+    @media (max-width: 760px) { .split-row { grid-template-columns: 1fr; } }
     .team-list li:last-child { border-bottom: 0; }
     .team-name, .team-dates { display: block; }
     .team-name { font-weight: 650; }
@@ -93,14 +96,16 @@
     <div id="overview-panel">
     <p id="status" class="empty" role="status">Loading stats…</p>
     <div id="profile" class="grid"></div>
-    <section>
-      <h2>Statistics</h2>
-      <div id="statistics"></div>
-    </section>
-    <section>
-      <h2>Team history</h2>
-      <div id="team-history"></div>
-    </section>
+    <div class="split-row">
+      <section>
+        <h2>Statistics</h2>
+        <div id="statistics"></div>
+      </section>
+      <section>
+        <h2>Team history</h2>
+        <div id="team-history"></div>
+      </section>
+    </div>
     <section>
       <h2>Achievements</h2>
       <div id="achievements"></div>
