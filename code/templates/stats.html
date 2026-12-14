@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arlanta | Overwatch Stats</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      background: #10131d;
+      color: #eef0f7;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    main { width: min(1050px, calc(100% - 32px)); margin: 48px auto; }
+    .player-heading { display: flex; align-items: center; gap: 20px; }
+    .portrait { width: 112px; height: 112px; object-fit: cover; border-radius: 50%; border: 2px solid #2b3347; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); }
+    h2 { margin: 0 0 16px; font-size: 1.15rem; }
+    .subtitle, .attribution { color: #aeb5c8; }
+    .subtitle { margin: 8px 0 28px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .team-list { list-style: none; margin: 0; padding: 0; }
+    .team-list li { padding: 10px 0; border-bottom: 1px solid #2b3347; }
+    .team-list li:last-child { border-bottom: 0; }
+    .team-name, .team-dates { display: block; }
+    .team-name { font-weight: 650; }
+    .team-dates { margin-top: 4px; color: #aeb5c8; font-size: .88rem; }
+    .card, section { background: #191e2b; border: 1px solid #2b3347; border-radius: 12px; }
+    .card { min-height: 92px; padding: 16px; }
+    .tabs { display: flex; gap: 8px; margin: 28px 0 16px; border-bottom: 1px solid #2b3347; }
+    .tab-button { padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #aeb5c8; font: inherit; cursor: pointer; }
+    .tab-button[aria-selected="true"] { border-bottom-color: #a8c7ff; color: #eef0f7; }
+    .map-card { margin-top: 16px; padding: 20px; background: #191e2b; border: 1px solid #2b3347; border-radius: 12px; }
+    .map-card h2 { margin-bottom: 8px; }
+    .map-summary { margin: 0 0 16px; color: #aeb5c8; }
+    .section-note { margin: -4px 0 16px; color: #aeb5c8; font-size: .88rem; }
+    .map-link { color: #a8c7ff; }
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+    .metric { padding: 12px; background: #10131d; border-radius: 8px; }
+    .metric dt { color: #aeb5c8; font-size: .8rem; }
+    .metric dd { margin: 6px 0 0; font-weight: 650; }
+    .chart-scrim { margin-top: 24px; }
+    .chart-scrim h3 { margin: 0 0 12px; font-size: 1rem; }
+    .healing-chart-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) 100px; align-items: center; gap: 12px; margin: 10px 0; }
+    .chart-map-label { color: #aeb5c8; font-size: .88rem; }
+    .chart-track { height: 18px; overflow: hidden; background: #2b3347; border-radius: 999px; }
+    .chart-bar { height: 100%; background: #49c9bf; border-radius: inherit; }
+    .chart-value { text-align: right; font-variant-numeric: tabular-nums; }
+    @media (max-width: 520px) {
+      .healing-chart-row { grid-template-columns: 68px minmax(0, 1fr) 78px; gap: 8px; }
+    }
+    .results-table { min-width: 900px; }
+    .results-table tbody tr:nth-child(odd) { background: #10131d; }
+    .results-table tbody tr:nth-child(even) { background: #191e2b; }
+    .results-table td { white-space: nowrap; }
+    .results-table .tournament-name { min-width: 280px; white-space: normal; color: #eef0f7; }
+    .results-table .tier-cell { color: #eef0f7; }
+    .results-table .team-cell, .results-table .opponent-cell { color: #ff9797; font-weight: 650; }
+    .placement-badge { display: inline-block; min-width: 88px; padding: 5px 8px; border-radius: 4px; background: #0b7771; color: #fff; text-align: center; font-weight: 700; }
+    .placement-second { background: #55717a; }
+    .placement-third { background: #675531; }
+    .placement-first { background: #927500; }
+    .label { display: block; color: #aeb5c8; font-size: .82rem; margin-bottom: 8px; }
+    .value { overflow-wrap: anywhere; font-weight: 650; }
+    section { margin-top: 20px; padding: 20px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #2b3347; vertical-align: top; }
+    th { color: #aeb5c8; font-size: .82rem; }
+    .empty, .error { color: #aeb5c8; }
+    .error { color: #ff9a9a; }
+    .attribution { margin: 28px 0 0; font-size: .85rem; }
+    .attribution a { color: #a8c7ff; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="player-heading">
+      <img id="portrait" class="portrait" alt="" hidden>
+      <div>
+        <h1 id="title">Arlanta</h1>
+        <p class="subtitle">Overwatch player stats</p>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Player pages">
+      <button class="tab-button" type="button" aria-selected="true" data-panel="overview-panel">Overview</button>
+      <button class="tab-button" type="button" aria-selected="false" data-panel="map-stats-panel">Total Stats</button>
+      <button class="tab-button" type="button" aria-selected="false" data-panel="charts-panel">Charts</button>
+    </nav>
+    <div id="overview-panel">
+    <p id="status" class="empty" role="status">Loading stats…</p>
+    <div id="profile" class="grid"></div>
+    <section>
+      <h2>Statistics</h2>
+      <div id="statistics"></div>
+    </section>
+    <section>
+      <h2>Team history</h2>
+      <div id="team-history"></div>
+    </section>
+    <section>
+      <h2>Achievements</h2>
+      <div id="achievements"></div>
+    </section>
+    <section>
+      <h2>Tournament Results</h2>
+      <div id="tournament-results"></div>
+    </section>
+    <section>
+      <h2>Recent matches</h2>
+      <div id="recent-matches"></div>
+    </section>
+    <p id="attribution" class="attribution"></p>
+    </div>
+    <div id="map-stats-panel" hidden>
+      <p id="map-stats-status" class="empty" role="status">Loading map stats…</p>
+      <section>
+        <h2>Combined totals</h2>
+        <p class="section-note">Totals across entered maps. K/D, KA/D and DD/HR are recalculated from combined stats; death percentages average nonzero map values. Zero values display as N/A.</p>
+        <div id="map-totals" class="metric-grid"></div>
+      </section>
+      <section>
+        <h2>Per 10 Minutes</h2>
+        <p class="section-note">Each rate is the combined nonzero stat value divided by eligible time played, multiplied by 10. Maps with a zero for that stat are excluded, including their time.</p>
+        <div id="per-10-minutes" class="metric-grid"></div>
+      </section>
+      <section>
+        <h2>Per-map details</h2>
+        <div id="map-stats-list"></div>
+      </section>
+      <p class="attribution">Map data entered from user-provided ParserTime records.</p>
+    </div>
+    <div id="charts-panel" hidden>
+      <section>
+        <h2>Healing dealt by map</h2>
+        <p class="section-note">Arlanta's healing dealt, grouped by scrim. Bars share one scale; zero values are shown as N/A.</p>
+        <div id="healing-chart"></div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const humanize = (key) => key.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+    const displayValue = (value) => value === null || value === "" ? "—" : String(value);
+    const displayStatValue = (value) => {
+      if (typeof value === "number" && value === 0) return "N/A";
+      if (typeof value === "string" && /^[-+]?0+(?:\.0+)?%?$/.test(value.trim())) return "N/A";
+      return displayValue(value);
+    };
+    const formatStatValue = (value, options = { maximumFractionDigits: 2 }) => {
+      if (typeof value === "number") {
+        return value === 0 ? "N/A" : value.toLocaleString(undefined, options);
+      }
+      return displayStatValue(value);
+    };
+    const metricLabels = {
+      eliminations: "Eliminations",
+      final_blows: "Final blows",
+      assists: "Assists",
+      deaths: "Deaths",
+      kd: "K/D",
+      ka_d: "KA/D",
+      first_death_pct: "1st death %",
+      team_first_death_pct: "Team 1st death %",
+      damage_dealt: "Damage dealt",
+      damage_received: "Damage received",
+      healing_received: "Healing received",
+      healing_dealt: "Healing dealt",
+      dd_hr: "DD/HR",
+      ults_charged: "Ults charged",
+      ults_used: "Ults used",
+    };
+    const totalLabels = {
+      maps_played: "Maps played",
+      total_time_played: "Total time played",
+      ...metricLabels,
+      kd: "K/D (combined)",
+      ka_d: "KA/D (combined)",
+      dd_hr: "DD/HR (combined)",
+      first_death_pct_avg: "1st death % (avg/map)",
+      team_first_death_pct_avg: "Team 1st death % (avg/map)",
+    };
+    const perTenLabels = {
+      eliminations: "Eliminations / 10 min",
+      assists: "Assists / 10 min",
+      deaths: "Deaths / 10 min",
+      damage_dealt: "Damage dealt / 10 min",
+      healing_dealt: "Healing dealt / 10 min",
+    };
+
+    function setupTabs() {
+      for (const button of document.querySelectorAll(".tab-button")) {
+        button.addEventListener("click", () => {
+          for (const tab of document.querySelectorAll(".tab-button")) {
+            const selected = tab === button;
+            tab.setAttribute("aria-selected", String(selected));
+            document.querySelector(`#${tab.dataset.panel}`).hidden = !selected;
+          }
+        });
+      }
+    }
+
+    function renderCards(container, values) {
+      if (!Object.keys(values).length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "No data added yet.";
+        container.append(empty);
+        return;
+      }
+
+      for (const [key, value] of Object.entries(values)) {
+        const card = document.createElement("div");
+        card.className = "card";
+        const label = document.createElement("span");
+        label.className = "label";
+        label.textContent = humanize(key);
+        const content = document.createElement("span");
+        content.className = "value";
+        content.textContent = displayValue(value);
+        card.append(label, content);
+        container.append(card);
+      }
+    }
+
+    function renderTable(container, rows) {
+      if (!rows.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "No data added yet.";
+        container.append(empty);
+        return;
+      }
+
+      const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+      const table = document.createElement("table");
+      const head = table.createTHead().insertRow();
+      for (const column of columns) {
+        const cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = humanize(column);
+        head.append(cell);
+      }
+      const body = table.createTBody();
+      for (const row of rows) {
+        const line = body.insertRow();
+        for (const column of columns) {
+          const cell = line.insertCell();
+          cell.textContent = displayValue(row[column]);
+        }
+      }
+      container.append(table);
+    }
+
+    function renderTournamentResults(container, results) {
+      if (!results.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "No tournament results added yet.";
+        container.append(empty);
+        return;
+      }
+
+      const columns = [
+        ["date", "Date"],
+        ["placement", "Placement"],
+        ["tier", "Tier"],
+        ["tournament", "Tournament"],
+        ["team", "Team"],
+        ["result", "Result"],
+        ["opponent", "Opponent"],
+        ["prize", "Prize"],
+      ];
+      const table = document.createElement("table");
+      table.className = "results-table";
+      const head = table.createTHead().insertRow();
+      for (const [, title] of columns) {
+        const cell = document.createElement("th");
+        cell.scope = "col";
+        cell.textContent = title;
+        head.append(cell);
+      }
+
+      const body = table.createTBody();
+      for (const result of results) {
+        const row = body.insertRow();
+        for (const [key] of columns) {
+          const cell = row.insertCell();
+          if (key === "placement") {
+            const badge = document.createElement("span");
+            badge.className = "placement-badge";
+            if (result.placement.startsWith("1st")) badge.classList.add("placement-first");
+            if (result.placement.startsWith("2nd")) badge.classList.add("placement-second");
+            if (result.placement.startsWith("3rd")) badge.classList.add("placement-third");
+            badge.textContent = result.placement;
+            cell.append(badge);
+          } else {
+            if (key === "tournament") cell.className = "tournament-name";
+            if (key === "tier") cell.className = "tier-cell";
+            if (key === "team") cell.className = "team-cell";
+            if (key === "opponent") cell.className = "opponent-cell";
+            cell.textContent = displayValue(result[key]);
+          }
+        }
+      }
+      container.append(table);
+    }
+
+    function renderTeamList(container, teams) {
+      if (!teams.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "No data added yet.";
+        container.append(empty);
+        return;
+      }
+
+      const list = document.createElement("ul");
+      list.className = "team-list";
+      for (const entry of teams) {
+        const item = document.createElement("li");
+        const name = document.createElement("span");
+        name.className = "team-name";
+        name.textContent = displayValue(entry.team);
+        item.append(name);
+
+        const dates = [entry.start_date, entry.end_date].filter(Boolean);
+        if (dates.length) {
+          const dateRange = document.createElement("span");
+          dateRange.className = "team-dates";
+          dateRange.textContent = dates.join(" – ");
+          item.append(dateRange);
+        }
+        list.append(item);
+      }
+      container.append(list);
+    }
+
+    function renderMapStats(container, maps) {
+      for (const map of maps) {
+        const card = document.createElement("article");
+        card.className = "map-card";
+
+        const heading = document.createElement("h2");
+        heading.textContent = `Scrim ${map.scrim_id} · Map ${map.map_id}`;
+        card.append(heading);
+
+        const summary = document.createElement("p");
+        summary.className = "map-summary";
+        summary.textContent = `${map.role} · ${map.team} · ${map.time_played}`;
+        card.append(summary);
+
+        const metrics = document.createElement("dl");
+        metrics.className = "metric-grid";
+        for (const [key, value] of Object.entries(map.metrics)) {
+          const metric = document.createElement("div");
+          metric.className = "metric";
+          const label = document.createElement("dt");
+          label.textContent = metricLabels[key] || humanize(key);
+          const result = document.createElement("dd");
+          result.textContent = formatStatValue(value);
+          metric.append(label, result);
+          metrics.append(metric);
+        }
+        card.append(metrics);
+
+        const source = document.createElement("a");
+        source.className = "map-link";
+        source.href = map.source_url;
+        source.textContent = "Open ParserTime record";
+        source.rel = "noreferrer";
+        card.append(source);
+        container.append(card);
+      }
+    }
+
+    function renderHealingChart(container, maps) {
+      if (!maps.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "No map stats added yet.";
+        container.append(empty);
+        return;
+      }
+
+      const maxHealing = Math.max(...maps.map((map) => map.metrics.healing_dealt));
+      const groups = new Map();
+      for (const map of maps) {
+        if (!groups.has(map.scrim_id)) groups.set(map.scrim_id, []);
+        groups.get(map.scrim_id).push(map);
+      }
+
+      for (const [scrimId, scrimMaps] of groups) {
+        const group = document.createElement("div");
+        group.className = "chart-scrim";
+        const heading = document.createElement("h3");
+        heading.textContent = `Scrim ${scrimId}`;
+        group.append(heading);
+
+        for (const map of scrimMaps) {
+          const value = map.metrics.healing_dealt;
+          const row = document.createElement("div");
+          row.className = "healing-chart-row";
+          const label = document.createElement("span");
+          label.className = "chart-map-label";
+          label.textContent = `Map ${map.map_id}`;
+          const track = document.createElement("div");
+          track.className = "chart-track";
+          track.setAttribute("aria-hidden", "true");
+          const bar = document.createElement("div");
+          bar.className = "chart-bar";
+          bar.style.width = value > 0 ? `${(value / maxHealing) * 100}%` : "0%";
+          track.append(bar);
+          const result = document.createElement("span");
+          result.className = "chart-value";
+          result.textContent = formatStatValue(value);
+          row.append(label, track, result);
+          group.append(row);
+        }
+        container.append(group);
+      }
+    }
+
+    function renderMapTotals(container, totals) {
+      for (const [key, value] of Object.entries(totals)) {
+        if (key === "per_10_minutes") continue;
+        const metric = document.createElement("div");
+        metric.className = "metric";
+        const label = document.createElement("dt");
+        label.textContent = totalLabels[key] || humanize(key);
+        const result = document.createElement("dd");
+        if (key.endsWith("_avg")) {
+          result.textContent = typeof value === "number" && value !== 0
+            ? `${value.toFixed(1)}%`
+            : "N/A";
+        } else {
+          result.textContent = formatStatValue(value);
+        }
+        metric.append(label, result);
+        container.append(metric);
+      }
+    }
+
+    function renderPerTenMinutes(container, metrics) {
+      for (const [key, labelText] of Object.entries(perTenLabels)) {
+        const metric = document.createElement("div");
+        metric.className = "metric";
+        const label = document.createElement("dt");
+        label.textContent = labelText;
+        const result = document.createElement("dd");
+        const value = metrics[key];
+        result.textContent = typeof value === "number"
+          ? formatStatValue(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          : "N/A";
+        metric.append(label, result);
+        container.append(metric);
+      }
+    }
+
+    async function loadStats() {
+      const status = document.querySelector("#status");
+      const reportError = (message) => {
+        status.hidden = false;
+        status.className = "error";
+        status.textContent = message;
+      };
+      try {
+        const response = await fetch("/api/stats");
+        if (!response.ok) throw new Error((await response.json()).detail || response.statusText);
+        const data = await response.json();
+        document.querySelector("#title").textContent = data.player.handle;
+        const portrait = document.querySelector("#portrait");
+        let imagePathError;
+        if (data.player.image) {
+          if (!data.player.image.startsWith("/static/")) {
+            imagePathError = "Player image path must start with /static/.";
+          } else {
+            portrait.alt = `${data.player.handle} portrait`;
+            portrait.addEventListener("error", () => reportError("Could not load the player image."), { once: true });
+            portrait.src = data.player.image;
+            portrait.hidden = false;
+          }
+        }
+        renderCards(document.querySelector("#profile"), data.player.details);
+        const hasData = Object.keys(data.player.details).length
+          || Boolean(data.player.image)
+          || Object.keys(data.statistics).length
+          || data.team_history.length
+          || data.achievements.length
+          || data.tournament_results.length
+          || data.recent_matches.length;
+        if (!hasData) {
+          status.textContent = "Add your stats to cache/player_stats.json to populate this dashboard.";
+        } else {
+          status.hidden = true;
+        }
+        if (imagePathError) reportError(imagePathError);
+        renderCards(document.querySelector("#statistics"), data.statistics);
+        renderTeamList(document.querySelector("#team-history"), data.team_history);
+        renderTable(document.querySelector("#achievements"), data.achievements);
+        renderTournamentResults(
+          document.querySelector("#tournament-results"),
+          data.tournament_results,
+        );
+        renderTable(document.querySelector("#recent-matches"), data.recent_matches);
+        const attribution = document.querySelector("#attribution");
+        attribution.append(document.createTextNode(`${data.attribution} `));
+        const source = document.createElement("a");
+        source.href = data.source_url;
+        source.textContent = "Liquipedia";
+        source.rel = "noreferrer";
+        attribution.append(source);
+      } catch (error) {
+        status.className = "error";
+        status.textContent = `Unable to load stats: ${error.message}`;
+      }
+    }
+
+    async function loadMapStats() {
+      const status = document.querySelector("#map-stats-status");
+      try {
+        const response = await fetch("/api/map-stats");
+        if (!response.ok) throw new Error((await response.json()).detail || response.statusText);
+        const data = await response.json();
+        renderMapTotals(document.querySelector("#map-totals"), data.totals);
+        renderPerTenMinutes(
+          document.querySelector("#per-10-minutes"),
+          data.totals.per_10_minutes,
+        );
+        if (!data.maps.length) {
+          status.textContent = "No map stats have been added yet.";
+          return;
+        }
+        status.hidden = true;
+        renderMapStats(document.querySelector("#map-stats-list"), data.maps);
+        renderHealingChart(document.querySelector("#healing-chart"), data.maps);
+      } catch (error) {
+        status.className = "error";
+        status.textContent = `Unable to load map stats: ${error.message}`;
+      }
+    }
+
+    setupTabs();
+    loadStats();
+    loadMapStats();
+  </script>
+</body>
+</html>

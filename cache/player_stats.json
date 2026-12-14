@@ -1,0 +1,167 @@
+{
+  "source_url": "https://liquipedia.net/overwatch/Arlanta",
+  "attribution": "Source: Liquipedia. Stats are entered from a user-provided export; this app does not fetch Liquipedia.",
+  "player": {
+    "handle": "Arlanta",
+    "image": "/static/DSC08687.jpg",
+    "details": {
+      "name": "Zachary Moore",
+      "country": "United States",
+      "team": "Syracuse University"
+    }
+  },
+  "statistics": {
+    "total_winnings": "$426",
+    "tournament_wins": 2
+  },
+  "team_history": [
+    {
+      "team": "Syracuse University",
+      "start_date": "2026-09-01",
+      "end_date": "Present"
+    },
+    {
+      "team": "Converse University",
+      "start_date": "2024-09-01",
+      "end_date": "2026-05-15"
+    },
+    {
+      "team": "NTMR Academy",
+      "start_date": "2025-06-01",
+      "end_date": "2026-05-15"
+    },
+    {
+      "team": "University of New Haven",
+      "start_date": "2023-09-01",
+      "end_date": "2024-05-15"
+    }
+  ],
+  "achievements": [
+    {
+      "title": "Overwatch Collegiate Championship 2025",
+      "placement": "12th Place",
+      "date": "2025-05-01"
+    },
+    {
+      "title": "Overwatch Collegiate Championship 2024",
+      "placement": "8th Place",
+      "date": "2026-05-01"
+    }
+  ],
+  "tournament_results": [
+    {
+      "date": "2026-11-15",
+      "placement": "9th - 16th",
+      "tier": "A-Tier",
+      "tournament": "Overwatch Collegiate: Fall 2026 Open",
+      "team": "SU",
+      "result": "1 : 3",
+      "opponent": "CSU",
+      "prize": "$1,000"
+    },
+    {
+      "date": "2026-03-29",
+      "placement": "2nd",
+      "tier": "C-Tier",
+      "tournament": "Knox Esports Overwatch 2 Tournament 3",
+      "team": "CVU",
+      "result": "2 : 3",
+      "opponent": "KNOXV",
+      "prize": "$125"
+    },
+    {
+      "date": "2026-03-14",
+      "placement": "17th - 32nd",
+      "tier": "A-Tier",
+      "tournament": "Overwatch Collegiate: Spring 2026 Open",
+      "team": "CVU",
+      "result": "0 : 2",
+      "opponent": "NEU",
+      "prize": "-"
+    },
+    {
+      "date": "2026-02-07",
+      "placement": "5th - 6th",
+      "tier": "B-Tier",
+      "tournament": "FACEIT League Season 7 - NA Master",
+      "team": "NTMR.A",
+      "result": "0 : 3",
+      "opponent": "NTMR",
+      "prize": "$1,000"
+    },
+    {
+      "date": "2025-07-17",
+      "placement": "3rd",
+      "tier": "C-Tier",
+      "tournament": "FACEIT League Season 5 - NA Expert",
+      "team": "AUR.NOC",
+      "result": "1 : 3",
+      "opponent": "CROSS",
+      "prize": "$450"
+    },
+    {
+      "date": "2025-05-03",
+      "placement": "9th - 12th",
+      "tier": "B-Tier",
+      "tournament": "Collegiate Esports Commissioners Cup 2025",
+      "team": "CVU",
+      "result": "0 : 3",
+      "opponent": "NWU.B",
+      "prize": "-"
+    },
+    {
+      "date": "2025-04-19",
+      "placement": "1st",
+      "tier": "C-Tier",
+      "tournament": "FACEIT League Season 4 - NA Advanced",
+      "team": "CRIM",
+      "result": "4 : 3",
+      "opponent": "OCES",
+      "prize": "$500"
+    },
+    {
+      "date": "2025-04-09",
+      "placement": "9th - 16th",
+      "tier": "B-Tier",
+      "tournament": "NACE - Spring 2025 Varsity Premier Playoffs",
+      "team": "CVU",
+      "result": "2 : 3",
+      "opponent": "UTD",
+      "prize": "-"
+    },
+    {
+      "date": "2025-02-16",
+      "placement": "2nd",
+      "tier": "C-Tier",
+      "tournament": "Knox Esports Overwatch 2 Tournament 2",
+      "team": "CVU.G",
+      "result": "0 : 3",
+      "opponent": "CTEAM",
+      "prize": "$189"
+    },
+    {
+      "date": "2024-12-14",
+      "placement": "3rd",
+      "tier": "C-Tier",
+      "tournament": "Cozy Cash Cup",
+      "team": "SMSL",
+      "result": "W : FF",
+      "opponent": "SPB",
+      "prize": "$150"
+    }
+  ],
+  "recent_matches": [
+    {
+      "opponent": "Cleveland State University",
+      "result": "Loss",
+      "score": "2-3",
+      "date": "2026-12-05"
+    },
+    {
+      "opponent": "Penn State",
+      "result": "Win",
+      "score": "3-0",
+      "date": "2026-12-05"
+    }
+  ]
+}

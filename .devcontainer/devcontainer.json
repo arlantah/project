@@ -7,6 +7,7 @@
   "forwardPorts": [
     38888,
     38501,
+    8000,
     38000,
     6080
   ],
@@ -18,7 +19,8 @@
       "label": "Streamlit"
     },
     "8000": {
-      "label": "FastAPI"
+      "label": "FastAPI",
+      "onAutoForward": "openBrowser"
     },
     "6080": {
       "label": "Desktop (noVNC) - watch Playwright browsers here",
