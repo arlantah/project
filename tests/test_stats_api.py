@@ -43,6 +43,7 @@ def test_stats_dashboard_is_served():
     assert 'data-panel="charts-panel"' in response.text
     assert 'data-panel="data-cleaning-panel"' not in response.text
     assert 'id="healing-chart"' in response.text
+    assert 'id="stats-upload-form"' in response.text
     assert 'id="map-log-event-chart"' not in response.text
     assert 'fetch("/api/map-log")' not in response.text
     assert 'id="tournament-results"' in response.text
@@ -145,3 +146,61 @@ def test_cleaned_map_log_download_returns_csv(tmp_path, monkeypatch):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/csv")
     assert response.headers["content-disposition"].endswith('filename="cleaned_map_log.csv"')
+
+
+def test_map_stats_api_reports_unreadable_source(tmp_path, monkeypatch):
+    source = tmp_path / "map_stats.txt"
+    source.write_text("not a stats export\n", encoding="utf-8")
+    monkeypatch.setattr(stats_api, "MAP_STATS_FILE", source)
+
+    response = client.get("/api/map-stats")
+
+    assert response.status_code == 503
+    assert "Line 1" in response.json()["detail"]
+
+
+def test_upload_replaces_map_stats_source(tmp_path, monkeypatch):
+    source = tmp_path / "map_stats.txt"
+    source.write_text("old contents\n", encoding="utf-8")
+    monkeypatch.setattr(stats_api, "MAP_STATS_FILE", source)
+    with open("cache/map_stats.txt", "rb") as export:
+        upload = export.read()
+
+    response = client.post(
+        "/api/map-stats/upload",
+        files={"file": ("OW Arlanta Stats.txt", upload, "text/plain")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["totals"]["maps_played"] == 16
+    assert source.read_bytes() == upload
+    assert client.get("/api/map-stats").json()["totals"]["final_blows"] == 80
+
+
+def test_upload_rejects_unreadable_file_and_keeps_current_source(tmp_path, monkeypatch):
+    source = tmp_path / "map_stats.txt"
+    source.write_text("current contents\n", encoding="utf-8")
+    monkeypatch.setattr(stats_api, "MAP_STATS_FILE", source)
+
+    response = client.post(
+        "/api/map-stats/upload",
+        files={"file": ("notes.txt", b"Scrim 1 \xc2\xb7 Map 2\nSupport \xc2\xb7 Team 1 \xc2\xb7 1m 0s\nWins\n3\n", "text/plain")},
+    )
+
+    assert response.status_code == 400
+    assert "Line 3: unknown stat label 'Wins'" in response.json()["detail"]
+    assert source.read_text(encoding="utf-8") == "current contents\n"
+
+
+def test_upload_rejects_oversized_file(tmp_path, monkeypatch):
+    source = tmp_path / "map_stats.txt"
+    source.write_text("current contents\n", encoding="utf-8")
+    monkeypatch.setattr(stats_api, "MAP_STATS_FILE", source)
+
+    response = client.post(
+        "/api/map-stats/upload",
+        files={"file": ("big.txt", b"x" * (stats_api.MAX_UPLOAD_BYTES + 1), "text/plain")},
+    )
+
+    assert response.status_code == 413
+    assert source.read_text(encoding="utf-8") == "current contents\n"

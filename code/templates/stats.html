@@ -73,6 +73,12 @@
     table { width: 100%; border-collapse: collapse; text-align: left; }
     th, td { padding: 10px 12px; border-bottom: 1px solid #2b3347; vertical-align: top; }
     th { color: #aeb5c8; font-size: .82rem; }
+    .upload-form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .upload-form input[type="file"] { color: #aeb5c8; font: inherit; font-size: .9rem; }
+    .upload-button { padding: 8px 16px; border: 1px solid #a8c7ff; border-radius: 8px; background: #a8c7ff; color: #10131d; font: inherit; font-weight: 650; cursor: pointer; }
+    .upload-button:disabled { opacity: .6; cursor: progress; }
+    .upload-status { margin: 12px 0 0; font-size: .9rem; }
+    .upload-status.success { color: #9be3b5; }
     .empty, .error { color: #aeb5c8; }
     .error { color: #ff9a9a; }
     .attribution { margin: 28px 0 0; font-size: .85rem; }
@@ -121,6 +127,15 @@
     <p id="attribution" class="attribution"></p>
     </div>
     <div id="map-stats-panel" hidden>
+      <section>
+        <h2>Stats file</h2>
+        <p class="section-note">Upload a ParserTime per-map stats export (.txt). It replaces the current stats only if every map in it can be read.</p>
+        <form id="stats-upload-form" class="upload-form">
+          <input id="stats-file" name="file" type="file" accept=".txt,text/plain" required aria-label="ParserTime stats file">
+          <button id="stats-upload-button" class="upload-button" type="submit">Upload stats</button>
+        </form>
+        <p id="stats-upload-status" class="upload-status" role="status" hidden></p>
+      </section>
       <p id="map-stats-status" class="empty" role="status">Loading map stats…</p>
       <section>
         <h2>Combined totals</h2>
@@ -533,31 +548,86 @@
       }
     }
 
+    function showMapStats(data) {
+      const status = document.querySelector("#map-stats-status");
+      const containers = ["#map-totals", "#per-10-minutes", "#map-stats-list", "#healing-chart"]
+        .map((selector) => document.querySelector(selector));
+      for (const container of containers) container.replaceChildren();
+
+      const [totals, perTen, list, chart] = containers;
+      renderMapTotals(totals, data.totals);
+      renderPerTenMinutes(perTen, data.totals.per_10_minutes);
+      if (!data.maps.length) {
+        status.className = "empty";
+        status.textContent = "No map stats have been added yet.";
+        status.hidden = false;
+        return;
+      }
+      status.hidden = true;
+      renderMapStats(list, data.maps);
+      renderHealingChart(chart, data.maps);
+    }
+
+    async function errorDetail(response) {
+      try {
+        const body = await response.json();
+        if (typeof body.detail === "string") return body.detail;
+        if (Array.isArray(body.detail)) return body.detail.map((item) => item.msg).join("; ");
+      } catch {
+        // Fall through to the HTTP status text.
+      }
+      return response.statusText || `HTTP ${response.status}`;
+    }
+
     async function loadMapStats() {
       const status = document.querySelector("#map-stats-status");
       try {
         const response = await fetch("/api/map-stats");
-        if (!response.ok) throw new Error((await response.json()).detail || response.statusText);
-        const data = await response.json();
-        renderMapTotals(document.querySelector("#map-totals"), data.totals);
-        renderPerTenMinutes(
-          document.querySelector("#per-10-minutes"),
-          data.totals.per_10_minutes,
-        );
-        if (!data.maps.length) {
-          status.textContent = "No map stats have been added yet.";
-          return;
-        }
-        status.hidden = true;
-        renderMapStats(document.querySelector("#map-stats-list"), data.maps);
-        renderHealingChart(document.querySelector("#healing-chart"), data.maps);
+        if (!response.ok) throw new Error(await errorDetail(response));
+        showMapStats(await response.json());
       } catch (error) {
         status.className = "error";
         status.textContent = `Unable to load map stats: ${error.message}`;
+        status.hidden = false;
       }
     }
 
+    function setupStatsUpload() {
+      const form = document.querySelector("#stats-upload-form");
+      const input = document.querySelector("#stats-file");
+      const button = document.querySelector("#stats-upload-button");
+      const status = document.querySelector("#stats-upload-status");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const [file] = input.files;
+        if (!file) return;
+
+        const body = new FormData();
+        body.append("file", file);
+        button.disabled = true;
+        status.hidden = false;
+        status.className = "upload-status";
+        status.textContent = `Uploading ${file.name}…`;
+        try {
+          const response = await fetch("/api/map-stats/upload", { method: "POST", body });
+          if (!response.ok) throw new Error(await errorDetail(response));
+          const data = await response.json();
+          showMapStats(data);
+          status.className = "upload-status success";
+          status.textContent = `Loaded ${data.maps.length} maps from ${file.name}.`;
+          form.reset();
+        } catch (error) {
+          status.className = "upload-status error";
+          status.textContent = `Upload failed. The current stats were kept. ${error.message}`;
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
+
     setupTabs();
+    setupStatsUpload();
     loadStats();
     loadMapStats();
   </script>

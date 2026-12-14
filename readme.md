@@ -52,8 +52,17 @@ with the JSON file so it is included when deploying.
 ### Total Stats
 
 The **Total Stats** tab summarizes Arlanta's entered map data and keeps a
-per-map breakdown below it. The app does not scrape ParserTime; add each
-user-provided map record to `cache/map_stats.json`. Counts, damage, healing,
+per-map breakdown below it. The app does not scrape ParserTime. Its source
+is `cache/map_stats.txt`, the per-map stats copied from ParserTime as plain
+text: a `Scrim … · Map …` header, a `Role · Team · time played` line, then each
+stat label followed by its value. To update the site, replace that file with a
+new export; `code/parse_map_stats.py` reads it on every request, treats `N/A`
+as zero, and reports the line number of anything it cannot read. To check a
+file without the server, run `python code/parse_map_stats.py path/to/file.txt`.
+You can also use **Upload stats** at the top of the Total Stats tab (or
+`POST /api/map-stats/upload`): the file is checked first and replaces
+`cache/map_stats.txt` only if every map can be read.
+Counts, damage, healing,
 and ultimate values are summed; K/D, KA/D, and DD/HR are recalculated from
 combined counts. The Per 10 Minutes section divides each nonzero metric's
 combined value by the playtime of maps where that metric is nonzero, then

@@ -1,0 +1,543 @@
+Scrim 4866 · Map 17531
+Support · Team 2 · 15m 10s
+
+Eliminations
+16
+Final blows
+6
+Assists
+13
+Deaths
+7
+K/D
+0.86
+KA/D
+2.71
+1st death %
+16.7%
+Team 1st death %
+22.2%
+Damage dealt
+8,924.27
+Damage received
+4,750.11
+Healing received
+2,100.09
+Healing dealt
+9,485.72
+DD/HR
+4.25
+Ults charged
+7
+Ults used
+7
+Open ParserTime record
+Scrim 4866 · Map 17532
+Support · Team 2 · 10m 42s
+
+Eliminations
+18
+Final blows
+5
+Assists
+3
+Deaths
+7
+K/D
+0.71
+KA/D
+1.14
+1st death %
+6.3%
+Team 1st death %
+25.0%
+Damage dealt
+3,632.5
+Damage received
+5,031.65
+Healing received
+3,431.14
+Healing dealt
+11,923.13
+DD/HR
+1.06
+Ults charged
+3
+Ults used
+6
+Open ParserTime record
+Scrim 4866 · Map 17533
+Support · Team 2 · 14m 29s
+
+Eliminations
+25
+Final blows
+4
+Assists
+4
+Deaths
+7
+K/D
+0.57
+KA/D
+1.14
+1st death %
+4.5%
+Team 1st death %
+9.1%
+Damage dealt
+9,473.57
+Damage received
+5,655.58
+Healing received
+3,819.05
+Healing dealt
+13,540.91
+DD/HR
+2.48
+Ults charged
+5
+Ults used
+10
+Open ParserTime record
+Scrim 4866 · Map 17534
+Support · Team 2 · 15m 48s
+
+Eliminations
+24
+Final blows
+9
+Assists
+12
+Deaths
+8
+K/D
+1.13
+KA/D
+2.63
+1st death %
+5.0%
+Team 1st death %
+10.0%
+Damage dealt
+8,534.13
+Damage received
+4,513.21
+Healing received
+1,842.5
+Healing dealt
+7,336.16
+DD/HR
+4.63
+Ults charged
+6
+Ults used
+6
+Open ParserTime record
+Scrim 4864 · Map 17519
+Support · Team 2 · 11m 29s
+
+Eliminations
+2
+Final blows
+1
+Assists
+N/A
+Deaths
+12
+K/D
+0.08
+KA/D
+0.08
+1st death %
+13.3%
+Team 1st death %
+13.3%
+Damage dealt
+3,863
+Damage received
+5,212.86
+Healing received
+1,798.01
+Healing dealt
+N/A
+DD/HR
+2.15
+Ults charged
+3
+Ults used
+2
+Open ParserTime record
+Scrim 4864 · Map 17520
+Support · Team 2 · 13m 40s
+
+Eliminations
+12
+Final blows
+3
+Assists
+N/A
+Deaths
+12
+K/D
+0.25
+KA/D
+0.25
+1st death %
+5.9%
+Team 1st death %
+11.8%
+Damage dealt
+6,401.32
+Damage received
+6,905.74
+Healing received
+2,430.16
+Healing dealt
+N/A
+DD/HR
+2.63
+Ults charged
+6
+Ults used
+6
+Open ParserTime record
+Scrim 4864 · Map 17521
+Support · Team 2 · 12m 31s
+
+Eliminations
+4
+Final blows
+2
+Assists
+N/A
+Deaths
+8
+K/D
+0.25
+KA/D
+0.25
+1st death %
+11.1%
+Team 1st death %
+11.1%
+Damage dealt
+5,219.46
+Damage received
+4,401.53
+Healing received
+1,786.48
+Healing dealt
+N/A
+DD/HR
+2.92
+Ults charged
+5
+Ults used
+5
+Open ParserTime record
+Scrim 4864 · Map 17522
+Support · Team 2 · 10m 34s
+
+Eliminations
+11
+Final blows
+3
+Assists
+5
+Deaths
+7
+K/D
+0.43
+KA/D
+1.14
+1st death %
+11.8%
+Team 1st death %
+17.6%
+Damage dealt
+5,258.44
+Damage received
+5,471.53
+Healing received
+3,140.79
+Healing dealt
+6,023.68
+DD/HR
+1.67
+Ults charged
+4
+Ults used
+3
+Open ParserTime record
+Scrim 4864 · Map 17523
+Support · Team 2 · 14m 42s
+
+Eliminations
+21
+Final blows
+8
+Assists
+N/A
+Deaths
+9
+K/D
+0.89
+KA/D
+0.89
+1st death %
+5.3%
+Team 1st death %
+10.5%
+Damage dealt
+5,757.66
+Damage received
+7,459.42
+Healing received
+3,844.12
+Healing dealt
+N/A
+DD/HR
+1.5
+Ults charged
+5
+Ults used
+5
+Open ParserTime record
+Scrim 4864 · Map 17524
+Support · Team 2 · 14m 15s
+
+Eliminations
+17
+Final blows
+6
+Assists
+N/A
+Deaths
+7
+K/D
+0.86
+KA/D
+0.86
+1st death %
+N/A
+Team 1st death %
+5.9%
+Damage dealt
+8,313.06
+Damage received
+6,013.98
+Healing received
+2,946.26
+Healing dealt
+N/A
+DD/HR
+2.82
+Ults charged
+5
+Ults used
+5
+Open ParserTime record
+Scrim 4842 · Map 17405
+Support · Team 1 · 13m 15s
+
+Eliminations
+22
+Final blows
+7
+Assists
+2
+Deaths
+7
+K/D
+1
+KA/D
+1.29
+1st death %
+N/A
+Team 1st death %
+N/A
+Damage dealt
+8,281.17
+Damage received
+6,083.41
+Healing received
+3,792.28
+Healing dealt
+14,269.05
+DD/HR
+2.18
+Ults charged
+4
+Ults used
+8
+Open ParserTime record
+Scrim 4842 · Map 17406
+Support · Team 1 · 13m 30s
+
+Eliminations
+20
+Final blows
+6
+Assists
+9
+Deaths
+6
+K/D
+1
+KA/D
+2.5
+1st death %
+5.6%
+Team 1st death %
+5.6%
+Damage dealt
+5,910.38
+Damage received
+4,129.25
+Healing received
+2,500.87
+Healing dealt
+16,550.94
+DD/HR
+2.36
+Ults charged
+5
+Ults used
+9
+Open ParserTime record
+Scrim 4842 · Map 17407
+Support · Team 1 · 12m 07s
+
+Eliminations
+17
+Final blows
+6
+Assists
+11
+Deaths
+4
+K/D
+1.5
+KA/D
+4.25
+1st death %
+N/A
+Team 1st death %
+7.1%
+Damage dealt
+3,488.24
+Damage received
+2,926.04
+Healing received
+1,365.31
+Healing dealt
+11,902.31
+DD/HR
+2.55
+Ults charged
+5
+Ults used
+5
+Open ParserTime record
+Scrim 4842 · Map 17408
+Support · Team 1 · 08m 48s
+
+Eliminations
+17
+Final blows
+5
+Assists
+8
+Deaths
+1
+K/D
+5
+KA/D
+13
+1st death %
+N/A
+Team 1st death %
+N/A
+Damage dealt
+4,140.43
+Damage received
+2,689.4
+Healing received
+2,051.83
+Healing dealt
+12,819.3
+DD/HR
+2.02
+Ults charged
+4
+Ults used
+8
+Open ParserTime record
+Scrim 4842 · Map 17409
+Support · Team 1 · 12m 10s
+
+Eliminations
+19
+Final blows
+7
+Assists
+1
+Deaths
+4
+K/D
+1.75
+KA/D
+2
+1st death %
+N/A
+Team 1st death %
+7.1%
+Damage dealt
+4,831.16
+Damage received
+4,561.81
+Healing received
+2,934.7
+Healing dealt
+14,082.56
+DD/HR
+1.65
+Ults charged
+4
+Ults used
+8
+Open ParserTime record
+Scrim 4842 · Map 17410
+Support · Team 1 · 11m 32s
+
+Eliminations
+11
+Final blows
+2
+Assists
+7
+Deaths
+7
+K/D
+0.29
+KA/D
+1.29
+1st death %
+6.3%
+Team 1st death %
+6.3%
+Damage dealt
+4,125.89
+Damage received
+3,968.47
+Healing received
+2,218.76
+Healing dealt
+13,960.12
+DD/HR
+1.86
+Ults charged
+4
+Ults used
+8
