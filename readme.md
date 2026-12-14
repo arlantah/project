@@ -80,23 +80,34 @@ Zero values are shown as N/A.
 
 ### Map-Log Data Cleaning Example
 
-The user-provided `Log-2026-09-10-20-05-16.txt` map log is included as a data
-cleaning example. The source is a headerless event log; some unquoted coordinate
-tuples contain commas, so a plain CSV read splits coordinates across columns.
-`code/clean_map_log.py` normalizes timestamps, separates elapsed seconds,
-restores coordinate tuples, and writes a consistent CSV schema. Event-specific
-values are retained in `fields_json` rather than being assigned undocumented
-meanings. The generated `cache/cleaned_map_log.csv` is summarized at
-`GET /api/map-log` and downloadable at `GET /api/map-log/cleaned.csv`.
+The user-provided `Log-2026-09-10-20-05-16.txt` map log demonstrates the data
+pipeline from source file to dashboard:
 
-To regenerate the cleaned output from the original file:
+1. **Acquire:** `code/clean_map_log.py` reads the supplied log file. It is a
+   headerless, comma-separated event log; the original attachment is not
+   included in the repository, so provide its path when rerunning the pipeline.
+2. **Transform:** the script trims fields, normalizes bracketed clock strings,
+   parses elapsed seconds, restores coordinate tuples split by embedded commas,
+   and reshapes each event into shared columns plus JSON fields for
+   event-specific values and positions. Unknown event values are preserved
+   rather than assigned undocumented meanings.
+3. **Save:** the transformed rows are written as `cache/cleaned_map_log.csv`,
+   a consistent CSV suitable for downstream processing.
+4. **Visualize:** `GET /api/map-log` aggregates event counts from that CSV. The
+   **Charts** tab visualizes Arlanta-attributed event counts alongside the
+   healing-by-map chart; `GET /api/map-log/cleaned.csv` serves the cleaned data.
+
+These are appropriate course techniques for this source: string and numeric
+conversion, data cleaning, reshaping heterogeneous rows, and aggregation by
+event type. The original source is required to regenerate the output:
 
 ```bash
 python code/clean_map_log.py path/to/Log-2026-09-10-20-05-16.txt
 ```
 
-The original attachment is not included in the repository; the cleaned
-user-supplied log is included as the website's example dataset.
+`tests/test_clean_map_log.py` preserves representative input/output cases,
+including the coordinate-splitting problem. The Git history preserves project
+iterations; inspect it with `git log --oneline`.
 
 ### Deploying on Render
 
