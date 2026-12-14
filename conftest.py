@@ -1,6 +1,6 @@
 """pytest configuration shared by every test in tests/.
 
-1. Make the modules in code/ importable from the tests (`import project`).
+1. Make the modules in code/ importable from the tests (for example `import stats_api`).
 2. Run every test from the repository root, so relative paths such as
    `cache/...` mean the same thing in your tests as in your programs.
 """
