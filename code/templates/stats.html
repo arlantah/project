@@ -138,12 +138,6 @@
         <p class="section-note">Arlanta's healing dealt, grouped by scrim. Bars share one scale; zero values are shown as N/A.</p>
         <div id="healing-chart"></div>
       </section>
-      <section>
-        <h2>Arlanta's logged events by type</h2>
-        <p class="section-note">Counts derived from Arlanta-attributed events in the cleaned user-provided map log.</p>
-        <p id="map-log-chart-status" class="empty" role="status">Loading map-log events…</p>
-        <div id="map-log-event-chart"></div>
-      </section>
     </div>
   </main>
   <script>
@@ -428,38 +422,6 @@
       }
     }
 
-    function renderEventChart(container, eventCounts) {
-      const entries = Object.entries(eventCounts);
-      if (!entries.length) {
-        const empty = document.createElement("p");
-        empty.className = "empty";
-        empty.textContent = "No player events found in the cleaned map log.";
-        container.append(empty);
-        return;
-      }
-
-      const maxCount = Math.max(...entries.map(([, count]) => count));
-      for (const [eventType, count] of entries) {
-        const row = document.createElement("div");
-        row.className = "healing-chart-row";
-        const label = document.createElement("span");
-        label.className = "chart-map-label";
-        label.textContent = humanize(eventType);
-        const track = document.createElement("div");
-        track.className = "chart-track";
-        track.setAttribute("aria-hidden", "true");
-        const bar = document.createElement("div");
-        bar.className = "chart-bar";
-        bar.style.width = `${(count / maxCount) * 100}%`;
-        track.append(bar);
-        const result = document.createElement("span");
-        result.className = "chart-value";
-        result.textContent = count.toLocaleString();
-        row.append(label, track, result);
-        container.append(row);
-      }
-    }
-
     function renderMapTotals(container, totals) {
       for (const [key, value] of Object.entries(totals)) {
         if (key === "per_10_minutes") continue;
@@ -579,27 +541,9 @@
       }
     }
 
-    async function loadMapLogChart() {
-      const status = document.querySelector("#map-log-chart-status");
-      try {
-        const response = await fetch("/api/map-log");
-        if (!response.ok) throw new Error((await response.json()).detail || response.statusText);
-        const data = await response.json();
-        renderEventChart(
-          document.querySelector("#map-log-event-chart"),
-          data.arlanta_event_counts,
-        );
-        status.hidden = true;
-      } catch (error) {
-        status.className = "error";
-        status.textContent = `Unable to load map-log events: ${error.message}`;
-      }
-    }
-
     setupTabs();
     loadStats();
     loadMapStats();
-    loadMapLogChart();
   </script>
 </body>
 </html>

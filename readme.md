@@ -83,9 +83,8 @@ pipeline from source file to dashboard:
    rather than assigned undocumented meanings.
 3. **Save:** the transformed rows are written as `cache/cleaned_map_log.csv`,
    a consistent CSV suitable for downstream processing.
-4. **Visualize:** `GET /api/map-log` aggregates event counts from that CSV. The
-   **Charts** tab visualizes Arlanta-attributed event counts alongside the
-   healing-by-map chart; `GET /api/map-log/cleaned.csv` serves the cleaned data.
+4. **Serve:** `GET /api/map-log` aggregates event counts from that CSV, and
+   `GET /api/map-log/cleaned.csv` serves the cleaned data.
 
 These are appropriate course techniques for this source: string and numeric
 conversion, data cleaning, reshaping heterogeneous rows, and aggregation by

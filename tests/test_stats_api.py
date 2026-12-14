@@ -43,8 +43,8 @@ def test_stats_dashboard_is_served():
     assert 'data-panel="charts-panel"' in response.text
     assert 'data-panel="data-cleaning-panel"' not in response.text
     assert 'id="healing-chart"' in response.text
-    assert 'id="map-log-event-chart"' in response.text
-    assert 'fetch("/api/map-log")' in response.text
+    assert 'id="map-log-event-chart"' not in response.text
+    assert 'fetch("/api/map-log")' not in response.text
     assert 'id="tournament-results"' in response.text
     assert "/api/stats" in response.text
 
